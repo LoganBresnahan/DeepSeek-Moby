@@ -43,6 +43,8 @@ export interface ModelOption {
   /** Whether the model declares an off-knob. Gates the Thinking row: a model
    *  that always reasons (Kimi K3) must not render an Off pill it can't honour. */
   canDisableThinking?: boolean;
+  /** Serves subagent roles only (the vision model). Never a main-model choice. */
+  subagentOnly?: boolean;
   /** Effective state, resolved extension-side by the same code the request
    *  path uses — never recomputed here, or the two would drift. */
   thinking?: 'on' | 'off';
@@ -573,7 +575,10 @@ export class ModelSelectorShadowActor extends PopupShadowActor {
    * Set models list.
    */
   setModels(models: ModelOption[]): void {
-    this._models = models;
+    // `model.list` carries every registered model because the settings
+    // popup's vision picker reads the same channel; only main-selectable
+    // entries belong in this popup.
+    this._models = models.filter(m => !m.subagentOnly);
     this.updateBodyContent(this.renderPopupContent());
   }
 }

@@ -980,3 +980,23 @@ When a scenario has been verified in a dev host:
 **S6. Groq gpt-oss reasoning.** **Pass:** a turn completes with `reasoning_effort` in the body. **Fail:** a 400 means Groq doesn't accept it on its OpenAI-compat surface — remove `thinkingLevels` from that stencil; don't substitute a guess.
 
 **S7. Ollama context.** `qwen3-coder:30b` declares a 262,144 context window, but **Ollama's own `num_ctx` default is far smaller** — the model won't actually see that much unless the server is configured for it. Confirm behaviour on a long conversation, and if it truncates, the stencil comment should say so more loudly (or set it via `extraParams`).
+
+## M49. DeepSeek first-party vision as the default image-describe backend (P0)
+
+**Why this matters:** `deepseek-v4-flash-vision` (wire `deepseek-v4-flash-vision-exp`) is now the **default** for every user with a DeepSeek key, and it was added from the [vision guide](https://api-docs.deepseek.com/guides/vision) alone — no turn has been run against it. The guide documents neither `response_format` nor `thinking` for the model, so the two things the router sends/omits are exactly the unknowns. This is M37 S3 (jsonMode on a *second* VL backend), finally answerable for free.
+
+**Setup:** dev host, a DeepSeek key, **no** `moby.subagents` override in settings (so the package.json default is what's exercised), `Moby: Show Logs` open.
+
+**S0. The default actually applies.** Fresh settings → open **Settings → Image Description (Vision)**. **Pass:** the picker shows *DeepSeek V4 Flash Vision* selected, and the QR popup / `/health` report draw mode available. **Fail:** *Off* selected means VS Code did not surface the nested object default through `getConfiguration('moby').get('subagents')` — then the default has to move into code (`getSubagentModelId` / `isImageDescribeAvailable` treating an absent key as the built-in), not stay in package.json.
+
+**S1. One image round-trip — PASSED 2026-08-24** (first dev-host run: `finish=stop`, prompt=719, completion=1,186, 9.8s, digest reached V4 Flash and the answer followed). `jsonRecovery` not yet read — it's on the trace span, not the INFO log; check via `Export Logs` next run.
+
+**S1 (original).** Attach a screenshot with visible text, ask what it says. **Pass:** the log shows a `subagent.route` span for `image-describe` on `deepseek-v4-flash-vision`, `validationResult: 'ok'`, and the main model's answer reflects the digest. Note the **`jsonRecovery`** field: `none` means the model honoured `response_format`; persistent `fence` / `brace-scan` means it doesn't and the lenient parser is carrying it — worth recording either way. **Fail:** a 400 on the sub call names the field to drop (the body carries `response_format`, `max_tokens`, `temperature` and **no** `thinking` param); a `parse-fail` placeholder in chat means the JSON instruction isn't being followed.
+
+**S2. Main picker hygiene.** Open the model picker and run `Moby: Switch Model` a few times. **Pass:** the vision model never appears in either. It **does** appear in the vision picker in Settings.
+
+**S3. Off still works.** Set `moby.subagents.image-describe` to `"off"`, attach an image. **Pass:** the *named* placeholder (`no vision backend is configured`) reaches the model and it says it cannot see the image.
+
+**S5. The model reasons, and we can't turn it off.** The first run logged `reasoning=2237 chars` and `[Thinking] deepseek-v4-flash-vision → cannot be disabled; reasoning runs unchanged` — 1,186 completion tokens and ~10s for one description, the same reasoning tax the Kimi digest paid before `disableThinkingParam`. The entry deliberately declares no off-knob because the vision guide documents none. **Probe:** send one request with `thinking: {type: 'disabled'}` (the V4 text-model knob). **Pass:** 200 with no `reasoning_content` → add `disableThinkingParam: { thinking: { type: 'disabled' } }` to the entry. **Fail:** 400 → leave undeclared; the cost is real but named in the log.
+
+**S4. Cost sanity.** Read `usage.prompt_tokens` on the sub call for a 512px rendition. The guide caps at 384 tokens per image; anything far above that means the `detail` default is upscaling and the request should pin `detail: 'low'` via `extraParams`.

@@ -233,10 +233,10 @@ export class SettingsShadowActor extends PopupShadowActor {
   /**
    * Image-describe subagent picker.
    *
-   * Lists ONLY models declaring `acceptsImages`. DeepSeek's own API is
-   * text-only, so this list is empty until the user adds a vision-capable
-   * custom model — and an empty list is a real state worth explaining rather
-   * than rendering as an empty dropdown.
+   * Lists ONLY models declaring `acceptsImages`. The built-in
+   * `deepseek-v4-flash-vision` always qualifies, so the list is normally
+   * non-empty — but an empty list is still a real state worth explaining
+   * rather than rendering as an empty dropdown.
    */
   private renderImageDescribeSection(): string {
     // The base-class constructor renders before this subclass's field

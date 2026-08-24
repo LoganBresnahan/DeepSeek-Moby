@@ -109,6 +109,41 @@ describe('model registry', () => {
       expect(ids).toContain('deepseek-chat');
       expect(ids).toContain('deepseek-reasoner');
     });
+
+    it('excludes subagent-only entries from the main-model cycle', () => {
+      expect(getRegisteredModelIds()).not.toContain('deepseek-v4-flash-vision');
+    });
+  });
+
+  describe('deepseek-v4-flash-vision (built-in image-describe backend)', () => {
+    const caps = MODEL_REGISTRY['deepseek-v4-flash-vision'];
+
+    it('passes both router gates for image-describe', () => {
+      expect(caps.acceptsImages).toBe(true);
+      expect(caps.subagentRoles).toContain('image-describe');
+    });
+
+    it('uses the DeepSeek endpoint with no per-model key, so the global key applies', () => {
+      expect(caps.apiEndpoint).toBe('https://api.deepseek.com');
+      expect(caps.apiKey).toBeUndefined();
+      expect(caps.wireModelId).toBe('deepseek-v4-flash-vision-exp');
+    });
+
+    it('declares no thinking params — the vision docs document none, and a guessed param is a 400', () => {
+      expect(caps.thinkingLevels).toBeUndefined();
+      expect(caps.disableThinkingParam).toBeUndefined();
+      expect(caps.toolCalling).toBe('none');
+    });
+
+    it('is listed for pickers but flagged subagentOnly', () => {
+      const info = getAllRegisteredModels().find(m => m.id === 'deepseek-v4-flash-vision');
+      expect(info).toBeDefined();
+      expect(info!.subagentOnly).toBe(true);
+      expect(info!.acceptsImages).toBe(true);
+      // Main-selectable entries must not carry the flag at all.
+      const pro = getAllRegisteredModels().find(m => m.id === 'deepseek-v4-pro-thinking');
+      expect(pro!.subagentOnly).toBeUndefined();
+    });
   });
 
   describe('isReasonerModel', () => {

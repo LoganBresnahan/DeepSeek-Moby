@@ -518,7 +518,7 @@
               "acceptsImages": {
                 "type": "boolean",
                 "default": false,
-                "markdownDescription": "Model accepts image content (OpenAI `image_url` blocks). Required for the `image-describe` role \u2014 DeepSeek's first-party API is text-only, so point this at a vision-capable endpoint (e.g. SiliconFlow `deepseek-ai/deepseek-vl2`)."
+                "markdownDescription": "Model accepts image content (OpenAI `image_url` blocks). Required for the `image-describe` role. DeepSeek's built-in `deepseek-v4-flash-vision` already declares it; set this on a custom entry to route images to another vision-capable endpoint."
               },
               "temperatureFixedValue": {
                 "type": "number",
@@ -703,6 +703,13 @@
           "maximum": 384000,
           "description": "[DeepSeek V4 Flash (Thinking)] Maximum output tokens per response. Default: 65,536; API cap: 384,000."
         },
+        "moby.maxTokensV4FlashVision": {
+          "type": "number",
+          "default": 4096,
+          "minimum": 256,
+          "maximum": 8192,
+          "description": "[DeepSeek V4 Flash Vision] Maximum output tokens per image-description call. Default: 4,096."
+        },
         "moby.maxTokensV4ProThinking": {
           "type": "number",
           "default": 65536,
@@ -860,8 +867,11 @@
         },
         "moby.subagents": {
           "type": "object",
-          "default": {},
-          "markdownDescription": "Per-role subagent routing. Each key is a subagent role; the value is a registered model id (e.g. `\"deepseek-v4-flash-thinking\"`) or `\"off\"`. Off by default. The configured model must declare the role in its `subagentRoles` capability. See `docs/plans/subagents.md`.",
+          "default": {
+            "web-search-digest": "off",
+            "image-describe": "deepseek-v4-flash-vision"
+          },
+          "markdownDescription": "Per-role subagent routing. Each key is a subagent role; the value is a registered model id (e.g. `\"deepseek-v4-flash-thinking\"`) or `\"off\"`. Image description defaults to DeepSeek's own vision model (uses your DeepSeek key); everything else is off by default. The configured model must declare the role in its `subagentRoles` capability. See `docs/plans/subagents.md`.",
           "properties": {
             "web-search-digest": {
               "type": "string",
@@ -870,8 +880,8 @@
             },
             "image-describe": {
               "type": "string",
-              "default": "off",
-              "description": "Describe attached images via a vision model, injecting a text digest into the conversation. Set to \"off\", or to a custom model id that declares acceptsImages + the image-describe role."
+              "default": "deepseek-v4-flash-vision",
+              "description": "Describe attached images via a vision model, injecting a text digest into the conversation. Defaults to DeepSeek's own vision model (same API key). Set to \"off\", or to any model id that declares acceptsImages + the image-describe role."
             }
           },
           "additionalProperties": {

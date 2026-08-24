@@ -103,15 +103,15 @@ Edits that can't be matched exactly are **refused, not force-applied** — the m
 
 ### Images
 
-Attach a screenshot, ask about it, and the model answers — even though DeepSeek's API is text-only.
+Attach a screenshot, ask about it, and the model answers. **Works out of the box with your DeepSeek key** — DeepSeek's own vision model (`deepseek-v4-flash-vision`) is the default.
 
-Moby gets there by routing, not pretending: a **vision model you configure** describes the image, and the main model reads that description, clearly labelled as second-hand. If no vision model is set up, the model says it cannot see the image and names the setting to fix — it never silently guesses.
+Moby gets there by routing, not pretending: a **vision model** describes the image, and the main model reads that description, clearly labelled as second-hand. If the vision model is turned off or fails, the model says it cannot see the image and names the setting to fix — it never silently guesses.
 
 - Attach via the **paperclip**, **drag-and-drop** onto the input box (OS file manager or VS Code Explorer), or the [phone drawing pad](#draw-from-your-phone). `.png`, `.jpg`, `.webp`, `.gif`, `.bmp`
 - Images are **downscaled in your browser** before anything is sent or stored, so transcripts stay fast to load
 - Descriptions **persist with the conversation** — reload or fork a session and the model still knows what the screenshot said; attached images render as thumbnails in the transcript
 
-**Setup:** add a vision-capable model under custom models declaring `"acceptsImages": true` and `"subagentRoles": ["image-describe"]` — the **Kimi K3 (Moonshot)**, **Gemini** and **OpenAI** templates all do both — then select it under **Settings → Image Description (Vision)**. Any OpenAI-compatible vision endpoint works. Prefer a fast non-reasoning model for this role; if your provider has a thinking-off switch, declare it as `disableThinkingParam` (e.g. `{"enable_thinking": false}`) and Moby sends it.
+**Setup:** none for DeepSeek. To use a different vision backend, add a model under custom models declaring `"acceptsImages": true` and `"subagentRoles": ["image-describe"]` — the **Kimi K3 (Moonshot)**, **Gemini** and **OpenAI** templates all do both — then select it under **Settings → Image Description (Vision)** (or choose *Off* there to disable image description). Any OpenAI-compatible vision endpoint works. Prefer a fast non-reasoning model for this role; if your provider has a thinking-off switch, declare it as `disableThinkingParam` (e.g. `{"enable_thinking": false}`) and Moby sends it.
 
 ### Web search
 
@@ -296,7 +296,7 @@ Commands are also reachable from the commands popup in the chat panel, or by typ
 
 ## Troubleshooting & FAQ
 
-**"The model says it can't see my image."** No vision model is configured. Add one under custom models with `"acceptsImages": true` and `"subagentRoles": ["image-describe"]`, then select it in **Settings → Image Description (Vision)**. See [Images](#images).
+**"The model says it can't see my image."** Image description is off or the vision call failed. Check **Settings → Image Description (Vision)** — the default is DeepSeek's own vision model and needs only your DeepSeek key; the message names the reason (turned off, call failed, unusable response). See [Images](#images).
 
 **"Shell commands fail on Windows."** Install [Git for Windows](https://git-scm.com/download/win) — Moby runs commands through Git Bash for POSIX compatibility (heredocs, pipes, `grep`).
 

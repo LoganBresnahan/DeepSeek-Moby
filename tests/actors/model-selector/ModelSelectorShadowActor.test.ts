@@ -349,6 +349,19 @@ describe('ModelSelectorShadowActor', () => {
       const options = element.shadowRoot?.querySelectorAll('.model-option');
       expect(options?.length).toBe(1);
     });
+
+    it('setModels() hides subagent-only entries from the main picker', () => {
+      actor.setModels([
+        { id: 'main', name: 'Main', description: 'Test', maxTokens: 4096 },
+        { id: 'deepseek-v4-flash-vision', name: 'Vision', description: 'Test', maxTokens: 4096, subagentOnly: true }
+      ]);
+      actor.toggle();
+
+      const ids = [...(element.shadowRoot?.querySelectorAll('.model-option') ?? [])]
+        .map(el => el.getAttribute('data-model-id') ?? el.textContent);
+      expect(ids.some(id => id?.includes('deepseek-v4-flash-vision'))).toBe(false);
+      expect(element.shadowRoot?.querySelectorAll('.model-option').length).toBe(1);
+    });
   });
 
   describe('Lifecycle', () => {

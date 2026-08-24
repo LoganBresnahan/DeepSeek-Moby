@@ -1410,7 +1410,9 @@ export class ChatProvider implements vscode.WebviewViewProvider {
     const raw = subs['web-search-digest'];
     const isEnabled = !!raw && raw !== 'off';
     const modelId = isEnabled ? raw! : this.deepSeekClient.getModel();
-    const availableModels = getAllRegisteredModels().map(m => ({ id: m.id, name: m.name }));
+    const availableModels = getAllRegisteredModels()
+      .filter(m => !m.subagentOnly)
+      .map(m => ({ id: m.id, name: m.name }));
     return {
       digestEnabled: isEnabled,
       digestModelId: modelId,

@@ -207,10 +207,15 @@ export interface ModelCapabilities {
   subagentRoles?: string[];
 
   /** Model accepts image content parts (OpenAI `image_url` blocks). Gates
-   *  which models may serve the `image-describe` role — DeepSeek's first-party
-   *  API is text-only, so this is opt-in per custom-model entry.
+   *  which models may serve the `image-describe` role. The built-in
+   *  `deepseek-v4-flash-vision` declares it; custom entries opt in.
    *  See [docs/plans/image-describe-subagent.md]. */
   acceptsImages?: boolean;
+
+  /** Serves subagent roles only — hidden from the main-model picker and the
+   *  `switchModel` cycle. For entries with no tool loop / no thinking that
+   *  would make a poor main model (the vision model). */
+  subagentOnly?: boolean;
 }
 
 export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
@@ -342,6 +347,33 @@ export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
     // reasoning cost only applies to main-loop use.
     subagentRoles: ['web-search-digest'],
   },
+  // DeepSeek's first-party vision model (api-docs.deepseek.com/guides/vision,
+  // added 2026-08). Same endpoint and same key as the text models, so it
+  // works for anyone with a DeepSeek key — which is why it is the default
+  // `image-describe` backend. Subagent-only: the docs mention neither tool
+  // calling nor thinking for it, so nothing thinking-related is declared
+  // (a param the model doesn't take is a 400, ADR 0017) and it never runs
+  // the tool loop. The `-exp` wire id is experimental; a rename is a
+  // one-string change here and user settings keep the stable id.
+  'deepseek-v4-flash-vision': {
+    toolCalling: 'none',
+    reasoningTokens: 'none',
+    editProtocol: [],
+    shellProtocol: 'none',
+    supportsTemperature: true,
+    maxOutputTokens: 4096,
+    contextWindow: 1_048_576,
+    maxTokensConfigKey: 'maxTokensV4FlashVision',
+    streaming: true,
+    apiEndpoint: 'https://api.deepseek.com',
+    tokenizer: 'deepseek-v4',
+    requestFormat: 'openai',
+    wireModelId: 'deepseek-v4-flash-vision-exp',
+    promptStyle: 'minimal',
+    acceptsImages: true,
+    subagentRoles: ['image-describe'],
+    subagentOnly: true,
+  },
 };
 
 export const DEFAULT_MODEL_ID = 'deepseek-v4-pro-thinking';
@@ -365,7 +397,8 @@ export function getCapabilities(modelId: string): ModelCapabilities {
 
 export function getRegisteredModelIds(): string[] {
   // Built-in IDs first so they sort at the top of selectors; custom IDs after.
-  const builtin = Object.keys(MODEL_REGISTRY);
+  // Subagent-only entries are not main-model choices, so they are not cycled.
+  const builtin = Object.keys(MODEL_REGISTRY).filter(id => !MODEL_REGISTRY[id].subagentOnly);
   const custom = [...CUSTOM_MODELS.keys()].filter(id => !MODEL_REGISTRY[id]);
   return [...builtin, ...custom];
 }
@@ -404,6 +437,8 @@ export interface RegisteredModelInfo {
    *  model that fails one gate surfaces as a placeholder in chat, far from the
    *  setting that caused it. */
   subagentRoles?: string[];
+  /** Hidden from the main-model picker; still listed for subagent pickers. */
+  subagentOnly?: boolean;
 }
 
 /**
@@ -490,6 +525,7 @@ export function getAllRegisteredModels(): RegisteredModelInfo[] {
       ...(caps.subagentRoles !== undefined && { subagentRoles: caps.subagentRoles }),
       ...(caps.thinkingLevels && { thinkingLevels: Object.keys(caps.thinkingLevels) }),
       canDisableThinking: caps.disableThinkingParam !== undefined,
+      ...(caps.subagentOnly && { subagentOnly: true }),
     });
   }
   for (const [id, caps] of CUSTOM_MODELS.entries()) {
@@ -505,6 +541,7 @@ export function getAllRegisteredModels(): RegisteredModelInfo[] {
       ...(caps.subagentRoles !== undefined && { subagentRoles: caps.subagentRoles }),
       ...(caps.thinkingLevels && { thinkingLevels: Object.keys(caps.thinkingLevels) }),
       canDisableThinking: caps.disableThinkingParam !== undefined,
+      ...(caps.subagentOnly && { subagentOnly: true }),
     });
   }
   return out;
@@ -523,6 +560,7 @@ const BUILTIN_DISPLAY_NAMES: Record<string, string> = {
   // anyway and 400'd on iter 2 when we didn't echo it back).
   'deepseek-v4-flash-thinking': 'DeepSeek V4 Flash',
   'deepseek-v4-pro-thinking': 'DeepSeek V4 Pro',
+  'deepseek-v4-flash-vision': 'DeepSeek V4 Flash Vision',
 };
 
 /**

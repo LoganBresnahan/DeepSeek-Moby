@@ -2,10 +2,11 @@
  * image-describe role — turns an attached image into a text digest the
  * text-only main model can read.
  *
- * DeepSeek's first-party API is text-only, so image bytes never reach the main
- * loop. The user configures any OpenAI-compatible vision model via
+ * The main loop's text models never see image bytes; only this sub call
+ * does. The default backend is DeepSeek's own `deepseek-v4-flash-vision`
+ * (same key); any OpenAI-compatible vision model registered via
  * `moby.customModels` (declaring `acceptsImages` + the `image-describe` role)
- * and points `moby.subagents.image-describe` at it.
+ * can replace it through `moby.subagents.image-describe`.
  *
  * This is the only role that uses the router's `buildUserContent` hook — the
  * sub call carries an `image_url` content part, not a string.

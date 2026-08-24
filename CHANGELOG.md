@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Images work out of the box with your DeepSeek key
+
+DeepSeek shipped a first-party vision model (`deepseek-v4-flash-vision-exp`, [vision guide](https://api-docs.deepseek.com/guides/vision)) on the same endpoint and the same API key as the text models. Moby now registers it as the built-in `deepseek-v4-flash-vision` and makes it the **default** `image-describe` backend — attach a screenshot and it is described with no custom-model setup. Custom vision backends (Kimi K3, Gemini, OpenAI, …) still work exactly as before; pick them, or *Off*, under **Settings → Image Description (Vision)**.
+
+- The model is subagent-only: it never appears in the main-model picker or the `Moby: Switch Model` cycle.
+- The wire id carries DeepSeek's `-exp` suffix. When DeepSeek renames it, Moby ships a one-string update; the stable `deepseek-v4-flash-vision` id in your settings keeps working.
+- Image descriptions now spend tokens on your DeepSeek key by default. Set `moby.subagents.image-describe` to `"off"` to opt out.
+- New setting `moby.maxTokensV4FlashVision` (default 4,096).
+
 ## [0.9.0] - 2026-08-15
 
 The reasoning-control release. Thinking is now something you steer rather than something the model decides for you: every reasoning-capable model gets Thinking On/Off and an Effort row in the model picker, including DeepSeek V4 Flash and Pro, whose non-thinking mode existed in the API and had no way to reach it.
