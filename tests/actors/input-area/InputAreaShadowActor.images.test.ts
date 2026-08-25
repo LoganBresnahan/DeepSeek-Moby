@@ -225,3 +225,48 @@ describe('InputAreaShadowActor — image attachments', () => {
     expect(element.shadowRoot?.querySelector('.attachment')).toBeNull();
   });
 });
+
+describe('InputAreaShadowActor — image chip preview', () => {
+  let manager: EventStateManager;
+  let element: HTMLElement;
+  let actor: InputAreaShadowActor;
+
+  beforeEach(() => {
+    manager = new EventStateManager({ batchBroadcasts: false });
+    element = document.createElement('div');
+    document.body.appendChild(element);
+    ShadowActor.resetInstanceCount();
+    actor = new InputAreaShadowActor(manager, element, { postMessage: vi.fn() });
+  });
+
+  afterEach(() => {
+    actor?.destroy();
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  function seed(attachments: Array<Record<string, unknown>>) {
+    (actor as any)._attachments = attachments;
+    (actor as any).renderAttachments();
+  }
+
+  it('clicking an image chip thumbnail requests a preview with the data URL in hand', () => {
+    seed([{ name: 'shot.png', content: 'data:image/png;base64,iVBORw0KGgo=', size: 10, type: 'image' }]);
+    const spy = vi.spyOn(manager, 'publishDirect');
+
+    (element.shadowRoot?.querySelector('.attachment .thumb') as HTMLElement).click();
+
+    expect(spy).toHaveBeenCalledOnce();
+    expect(spy.mock.calls[0][0]).toBe('imagePreview.request');
+    expect(spy.mock.calls[0][1]).toMatchObject({ dataUrl: 'data:image/png;base64,iVBORw0KGgo=', name: 'shot.png' });
+  });
+
+  it('a text chip has no thumbnail and nothing to preview', () => {
+    seed([{ name: 'notes.md', content: '# hi', size: 4, type: 'file' }]);
+    const spy = vi.spyOn(manager, 'publishDirect');
+
+    (element.shadowRoot?.querySelector('.attachment .icon') as HTMLElement).click();
+
+    expect(spy).not.toHaveBeenCalled();
+  });
+});

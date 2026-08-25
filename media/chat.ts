@@ -36,7 +36,8 @@ import {
   DrawingServerShadowActor,
   PlanPopupShadowActor,
   WebSearchPopupShadowActor,
-  StatsModalActor
+  StatsModalActor,
+  ImagePreviewModalActor
 } from './actors';
 import { AnimationHelper } from './utils';
 import { webviewTracer } from './tracing';
@@ -247,6 +248,13 @@ function initializeActorSystem(): void {
   statsHost.style.cssText = 'position: fixed; top: 0; left: 0; width: 0; height: 0;';
   document.body.appendChild(statsHost);
   const statsModal = new StatsModalActor(manager, statsHost, vscode);
+
+  // ImagePreviewModalActor - enlarges a clicked image attachment
+  const imagePreviewHost = document.createElement('div');
+  imagePreviewHost.id = 'imagePreviewHost';
+  imagePreviewHost.style.cssText = 'position: fixed; top: 0; left: 0; width: 0; height: 0;';
+  document.body.appendChild(imagePreviewHost);
+  const imagePreviewModal = new ImagePreviewModalActor(manager, imagePreviewHost, vscode);
 
   // SystemPromptModalActor - System prompt editor modal
   const systemPromptHost = document.createElement('div');

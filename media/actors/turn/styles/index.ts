@@ -176,6 +176,7 @@ const textStyles = `
    lazily-fetched bytes arrive (and nothing reflows when they do). */
 .attachment-thumb {
   display: block;
+  cursor: zoom-in;
   /* max-width + height:auto keep a narrow panel from overflowing; the
      width/height attributes still reserve the box via the browser's
      intrinsic aspect-ratio mapping, so late-arriving bytes never reflow. */

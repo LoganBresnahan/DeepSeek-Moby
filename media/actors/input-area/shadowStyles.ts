@@ -118,6 +118,7 @@ textarea::placeholder {
   object-fit: cover;
   border-radius: 3px;
   flex-shrink: 0;
+  cursor: zoom-in;
 }
 
 .attachment .name {

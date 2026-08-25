@@ -76,6 +76,8 @@ interface VSCodeAPI {
 }
 
 export class InputAreaShadowActor extends ShadowActor {
+  /** Monotonic so a repeat click on the same chip is never deduped as unchanged. */
+  private static _previewSeq = 0;
   // State
   private _value = '';
   private _submitting = false;
@@ -157,6 +159,19 @@ export class InputAreaShadowActor extends ShadowActor {
     this.delegate('change', '.hidden-input', (e) => this.handleFileSelect(e));
 
     this.setupDragAndDrop();
+
+    // Attachment thumbnail → preview modal (same request the transcript
+    // thumbs send; the composer holds the data URL in hand).
+    this.delegate('click', '.attachment .thumb', (_, el) => {
+      const index = parseInt(el.closest('.attachment')?.getAttribute('data-index') || '-1', 10);
+      const att = this._attachments[index];
+      if (!att || att.type !== 'image') return;
+      this.manager.publishDirect('imagePreview.request', {
+        dataUrl: att.content,
+        name: att.name,
+        seq: ++InputAreaShadowActor._previewSeq,
+      }, this.actorId);
+    });
 
     // Attachment remove
     this.delegate('click', '.attachment .remove', (_, el) => {

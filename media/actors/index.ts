@@ -117,3 +117,6 @@ export { StatsModalActor } from './stats/StatsModalActor';
 
 // Inspector - Dev-only tool, not exported from production actors
 // Access via: import { InspectorShadowActor } from './dev/inspector'
+
+// Image preview (modal enlarging an attached image)
+export { ImagePreviewModalActor } from './image-preview/ImagePreviewModalActor';

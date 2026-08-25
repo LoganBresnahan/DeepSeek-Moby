@@ -11,6 +11,10 @@ DeepSeek shipped a first-party vision model (`deepseek-v4-flash-vision-exp`, [vi
 - Image descriptions now spend tokens on your DeepSeek key by default. Set `moby.subagents.image-describe` to `"off"` to opt out.
 - New setting `moby.maxTokensV4FlashVision` (default 4,096).
 
+### Click an image to enlarge it
+
+Image attachments — in the transcript and in the composer before you send — open in a preview modal on click, at natural size capped to the viewport. Escape, the backdrop or ✕ closes it. The preview shows the stored 512px rendition (the largest copy Moby keeps), so it is readable rather than a thumbnail, not the original.
+
 ## [0.9.0] - 2026-08-15
 
 The reasoning-control release. Thinking is now something you steer rather than something the model decides for you: every reasoning-capable model gets Thinking On/Off and an Effort row in the model picker, including DeepSeek V4 Flash and Pro, whose non-thinking mode existed in the API and had no way to reach it.

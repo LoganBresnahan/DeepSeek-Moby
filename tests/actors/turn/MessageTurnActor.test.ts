@@ -1974,6 +1974,60 @@ describe('MessageTurnActor', () => {
       expect(queryInShadow(container, 'img.attachment-thumb')).toBeTruthy();
     });
 
+    it('clicking a loaded thumb requests a preview with the src, name and stored dimensions', () => {
+      const container = bindUserTurn([
+        { name: 'shot.png', type: 'image', dataUrl: DATA_URL, width: 512, height: 288 }
+      ]);
+      const spy = vi.spyOn(manager, 'publishDirect');
+
+      (queryInShadow(container, 'img.attachment-thumb') as HTMLElement).click();
+
+      expect(spy).toHaveBeenCalledOnce();
+      const [key, payload] = spy.mock.calls[0];
+      expect(key).toBe('imagePreview.request');
+      expect(payload).toMatchObject({ dataUrl: DATA_URL, name: 'shot.png', width: 512, height: 288 });
+      expect(typeof (payload as { seq: number }).seq).toBe('number');
+    });
+
+    it('two clicks carry distinct seq values so the second is never deduped', () => {
+      const container = bindUserTurn([
+        { name: 'shot.png', type: 'image', dataUrl: DATA_URL, width: 512, height: 288 }
+      ]);
+      const spy = vi.spyOn(manager, 'publishDirect');
+      const thumb = queryInShadow(container, 'img.attachment-thumb') as HTMLElement;
+
+      thumb.click();
+      thumb.click();
+
+      const seqs = spy.mock.calls.map(c => (c[1] as { seq: number }).seq);
+      expect(seqs).toHaveLength(2);
+      expect(seqs[0]).not.toBe(seqs[1]);
+    });
+
+    it('clicking a placeholder whose blob has not arrived is a no-op', () => {
+      const container = bindUserTurn([
+        { name: 'shot.png', type: 'image', blobId: BLOB_ID, width: 512, height: 288 }
+      ]);
+      const spy = vi.spyOn(manager, 'publishDirect');
+
+      (queryInShadow(container, 'img.attachment-thumb') as HTMLElement).click();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('a restored thumb becomes clickable once its blob fills in', () => {
+      const container = bindUserTurn([
+        { name: 'shot.png', type: 'image', blobId: BLOB_ID, width: 512, height: 288 }
+      ]);
+      actor.updateAttachmentBlob(BLOB_ID, DATA_URL);
+      const spy = vi.spyOn(manager, 'publishDirect');
+
+      (queryInShadow(container, 'img.attachment-thumb') as HTMLElement).click();
+
+      expect(spy).toHaveBeenCalledOnce();
+      expect(spy.mock.calls[0][1]).toMatchObject({ dataUrl: DATA_URL, name: 'shot.png' });
+    });
+
     it('updateAttachmentBlob fills the placeholder without touching dimensions', () => {
       const container = bindUserTurn([
         { name: 'shot.png', type: 'image', blobId: BLOB_ID, width: 512, height: 288 }

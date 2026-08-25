@@ -1000,3 +1000,15 @@ When a scenario has been verified in a dev host:
 **S5. The model reasons, and we can't turn it off.** The first run logged `reasoning=2237 chars` and `[Thinking] deepseek-v4-flash-vision → cannot be disabled; reasoning runs unchanged` — 1,186 completion tokens and ~10s for one description, the same reasoning tax the Kimi digest paid before `disableThinkingParam`. The entry deliberately declares no off-knob because the vision guide documents none. **Probe:** send one request with `thinking: {type: 'disabled'}` (the V4 text-model knob). **Pass:** 200 with no `reasoning_content` → add `disableThinkingParam: { thinking: { type: 'disabled' } }` to the entry. **Fail:** 400 → leave undeclared; the cost is real but named in the log.
 
 **S4. Cost sanity.** Read `usage.prompt_tokens` on the sub call for a 512px rendition. The guide caps at 384 tokens per image; anything far above that means the `detail` default is upscaling and the request should pin `detail: 'low'` via `extraParams`.
+
+## M50. Image preview modal (P2)
+
+**Why this matters:** the modal reads the thumb's own `src`, so the only things a unit test can't see are layout (natural size capped to the viewport, in a narrow sidebar) and the real click path through the shadow DOM.
+
+**S1. Transcript thumb.** Attach an image, send, click the thumbnail in the user turn. **Pass:** modal opens centred, image at natural size (≤512px) — not stretched to the panel width — filename as title and caption, `W×H` badge, `cursor: zoom-in` on hover. Escape, backdrop click and ✕ each close it. Click the same thumb again: it reopens (the seq token is what makes that work).
+
+**S2. Restored turn.** Reload the window, click a thumb in a restored session. **Pass:** same modal — the lazily-fetched blob fills the src, and the click reads it. Clicking before the blob arrives does nothing (no empty modal).
+
+**S3. Composer chip.** Attach an image, click its 20px chip thumbnail **before** sending. **Pass:** same modal; the × on the chip still removes it without opening the preview.
+
+**S4. Narrow panel.** Sidebar at ~300px wide. **Pass:** the image shrinks to fit with margins, no horizontal scroll, close button reachable.

@@ -1444,6 +1444,9 @@ export class MessageTurnActor extends InterleavedShadowActor {
    * lazily-fetched blob (restore path) fills in without reflowing the list;
    * the live path has the data URL in hand and produces identical DOM.
    */
+  /** Monotonic across turns so a repeat click is never deduped as unchanged. */
+  private static _previewSeq = 0;
+
   private renderAttachmentThumb(att: TurnAttachment): string {
     const { width, height } = this.thumbDisplaySize(att);
     const src = att.dataUrl ? ` src="${this.escapeAttr(att.dataUrl)}"` : '';
@@ -1854,6 +1857,24 @@ export class MessageTurnActor extends InterleavedShadowActor {
     if (this._sequence) {
       this.setupForkHandlers(containerId);
     }
+
+    // Image attachment → preview modal. The src IS the largest copy that
+    // exists (the 512px archive rendition), so the request carries the bytes
+    // and needs no fetch. A placeholder whose blob hasn't arrived has no src
+    // and nothing to show — no-op rather than an empty modal.
+    this.delegateInContainer(containerId, 'click', 'img.attachment-thumb', (_, img) => {
+      const src = img.getAttribute('src');
+      if (!src) return;
+      const blobId = img.getAttribute('data-blob-id');
+      const att = this._attachments.find(a => (blobId && a.blobId === blobId) || a.dataUrl === src);
+      this.manager.publishDirect('imagePreview.request', {
+        dataUrl: src,
+        name: att?.name ?? img.getAttribute('title') ?? 'image',
+        width: att?.width,
+        height: att?.height,
+        seq: ++MessageTurnActor._previewSeq,
+      }, this.actorId);
+    });
 
     // Code block toggle
     this.delegateInContainer(containerId, 'click', '.code-header', (e, header) => {
