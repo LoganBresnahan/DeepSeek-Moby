@@ -6,7 +6,9 @@
 
 ## TL;DR
 
-DeepSeek's first-party API is text-only (verified 2026-07 — see [memory / research]; the website's image upload is app-side OCR, not an API capability). We close the vision gap the same way we closed verbose-tool-output: **route the image through a subagent, inject a text digest into the main model's context.** The main DeepSeek model never receives image bytes, so it never 400s on an `image_url` block, and its system prompt / tool list are untouched (pure tool-routing pattern).
+> **Premise changed 2026-08-24.** DeepSeek now ships a first-party vision model (`deepseek-v4-flash-vision-exp`, [guide](https://api-docs.deepseek.com/guides/vision)) on the same endpoint and key. Moby registers it as the built-in `deepseek-v4-flash-vision` and it is the **default** `image-describe` backend. The architecture below is unchanged — the reasoning models the main loop runs on are still text-only, so digest routing is still how images reach them; only the default vision backend moved from "a custom model you configure" to first-party. Dev-host verification: [M49](manual-test-backlog.md). The paragraph that follows is the original 2026-07 premise, kept as written.
+
+DeepSeek's first-party API was text-only when this plan was written (verified 2026-07 — see [memory / research]; the website's image upload was app-side OCR, not an API capability). We close the vision gap the same way we closed verbose-tool-output: **route the image through a subagent, inject a text digest into the main model's context.** The main DeepSeek model never receives image bytes, so it never 400s on an `image_url` block, and its system prompt / tool list are untouched (pure tool-routing pattern).
 
 The headline: **most of the machinery already exists.** The transport is already multimodal, the role slot is already reserved, and the generic router already does role→model resolution, isolated per-model clients, capability gating, and swallow-all-errors fallback. This is closer to *wiring pre-built parts* than building from scratch.
 

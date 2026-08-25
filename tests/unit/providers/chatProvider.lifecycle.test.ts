@@ -556,3 +556,22 @@ describe('ChatProvider.clearConversation — re-entrancy', () => {
     expect(cp._clearing).toBeNull();
   });
 });
+
+// ── Web-search digest model list ──
+
+describe('ChatProvider.getWebSearchDigestSubagentState', () => {
+  const getState = (ChatProvider.prototype as any).getWebSearchDigestSubagentState;
+
+  it('offers every main-selectable model and hides subagent-only ones', () => {
+    const cp: any = { deepSeekClient: { getModel: () => 'deepseek-v4-pro-thinking' } };
+
+    const state = getState.call(cp);
+    const ids = state.availableModels.map((m: { id: string }) => m.id);
+
+    expect(ids).toContain('deepseek-v4-flash-thinking');
+    expect(ids).toContain('deepseek-v4-pro-thinking');
+    // The vision model cannot serve web-search-digest and is subagent-only;
+    // offering it would be a picker choice every request ignores.
+    expect(ids).not.toContain('deepseek-v4-flash-vision');
+  });
+});

@@ -107,6 +107,7 @@ If you want Moby to reach multiple hosted providers (Anthropic, OpenAI, Together
 | `wireModelId` | string (optional) | Model id to send on the wire when it differs from `id`. Rarely needed. |
 | `temperatureFixedValue` | number (optional) | Pin temperature to exactly this value, overriding the global setting. For providers that accept only one (some reject anything but `1`). |
 | `acceptsImages` | boolean (optional) | Model accepts image content parts. Required for the `image-describe` subagent role. |
+| `subagentOnly` | boolean (optional) | Serve subagent roles only: hidden from the main-model picker and `Moby: Switch Model`, still offered in the subagent pickers. The built-in `deepseek-v4-flash-vision` uses it. |
 | `reasoningEcho` | `"required"` \| `"optional"` \| `"none"` | Whether `reasoning_content` must be echoed back in subsequent requests after tool calls. V4-thinking requires `"required"` or the API 400s. Defaults to `"none"`. |
 | `promptStyle` | `"minimal"` \| `"standard"` | System-prompt flavor. `"minimal"` drops the reference-vs-edit decision tree and most numbered rules — calibrated for thinking-style models that infer intent. `"standard"` (default) is the full prompt for V3 / non-thinking / custom models. |
 | `streamingToolCalls` | boolean | Route through a single streaming pipeline that accumulates `delta.tool_calls` alongside content. Eliminates duplicate generation on no-tool turns. Set `true` for all native-tool models unless your runner has buggy SSE tool-call streaming. Defaults to `false`. |

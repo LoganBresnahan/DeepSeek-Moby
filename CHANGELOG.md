@@ -10,6 +10,7 @@ DeepSeek shipped a first-party vision model (`deepseek-v4-flash-vision-exp`, [vi
 - The wire id carries DeepSeek's `-exp` suffix. When DeepSeek renames it, Moby ships a one-string update; the stable `deepseek-v4-flash-vision` id in your settings keeps working.
 - Image descriptions now spend tokens on your DeepSeek key by default. Set `moby.subagents.image-describe` to `"off"` to opt out.
 - New setting `moby.maxTokensV4FlashVision` (default 4,096).
+- New custom-model field `subagentOnly` — a vision-only or digest-only entry can stay out of the main-model picker and the `Moby: Switch Model` cycle while remaining available to the subagent pickers.
 
 ### Click an image to enlarge it
 

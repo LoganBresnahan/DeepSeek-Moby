@@ -520,6 +520,11 @@
                 "default": false,
                 "markdownDescription": "Model accepts image content (OpenAI `image_url` blocks). Required for the `image-describe` role. DeepSeek's built-in `deepseek-v4-flash-vision` already declares it; set this on a custom entry to route images to another vision-capable endpoint."
               },
+              "subagentOnly": {
+                "type": "boolean",
+                "default": false,
+                "markdownDescription": "Serve subagent roles only — hidden from the main-model picker and the `Moby: Switch Model` cycle, still listed in the subagent pickers. For a vision-only or digest-only model that would make a poor main model."
+              },
               "temperatureFixedValue": {
                 "type": "number",
                 "markdownDescription": "Pin the request temperature to exactly this value, overriding the global `moby.temperature`. For providers that accept only one temperature \u2014 Kimi rejects anything but `1`."

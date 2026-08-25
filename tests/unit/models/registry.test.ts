@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import {
   MODEL_REGISTRY,
   DEFAULT_MODEL_ID,
@@ -133,6 +135,47 @@ describe('model registry', () => {
       expect(caps.thinkingLevels).toBeUndefined();
       expect(caps.disableThinkingParam).toBeUndefined();
       expect(caps.toolCalling).toBe('none');
+    });
+
+    it('is the package.json default for image-describe, and that default passes both router gates', () => {
+      // Pins the settings default to a registered id that can actually serve
+      // the role — an id rename or a wire-id retirement applied to the wrong
+      // string would otherwise surface only as a placeholder in chat.
+      const pkg = JSON.parse(readFileSync(resolve(__dirname, '../../../package.json'), 'utf-8'));
+      const subagents = pkg.contributes.configuration.properties['moby.subagents'];
+      const objectDefault = subagents.default['image-describe'];
+      const propertyDefault = subagents.properties['image-describe'].default;
+      expect(objectDefault).toBe('deepseek-v4-flash-vision');
+      expect(propertyDefault).toBe(objectDefault);
+      const defaultCaps = getCapabilities(objectDefault);
+      expect(defaultCaps.acceptsImages).toBe(true);
+      expect(defaultCaps.subagentRoles).toContain('image-describe');
+      // The schema declares the field the built-in relies on, so a custom
+      // entry can use it without an editor squiggle.
+      expect(pkg.contributes.configuration.properties['moby.customModels'].items.properties.subagentOnly).toBeDefined();
+    });
+
+    it('a custom subagentOnly entry is hidden from the switchModel cycle too, not just the picker', () => {
+      registerCustomModels([{
+        id: 'vl-only', name: 'VL Only',
+        toolCalling: 'none', reasoningTokens: 'none', editProtocol: [], shellProtocol: 'none',
+        supportsTemperature: true, maxOutputTokens: 4096, maxTokensConfigKey: 'k',
+        streaming: true, apiEndpoint: 'https://x.test/v1', requestFormat: 'openai',
+        acceptsImages: true, subagentRoles: ['image-describe'], subagentOnly: true,
+      }]);
+      expect(getRegisteredModelIds()).not.toContain('vl-only');
+      expect(getAllRegisteredModels().find(m => m.id === 'vl-only')?.subagentOnly).toBe(true);
+      __resetCustomModelsForTests();
+    });
+
+    it('rejects a non-boolean subagentOnly on a custom entry', () => {
+      const base = {
+        id: 'x', name: 'X', toolCalling: 'none', reasoningTokens: 'none', editProtocol: [], shellProtocol: 'none',
+        supportsTemperature: true, maxOutputTokens: 4096, maxTokensConfigKey: 'k',
+        streaming: true, apiEndpoint: 'https://x.test/v1', requestFormat: 'openai',
+      };
+      expect(validateCustomModelEntry({ ...base, subagentOnly: 'yes' } as never).ok).toBe(false);
+      expect(validateCustomModelEntry({ ...base, subagentOnly: true } as never).ok).toBe(true);
     });
 
     it('is listed for pickers but flagged subagentOnly', () => {

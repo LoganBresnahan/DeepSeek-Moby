@@ -399,7 +399,7 @@ export function getRegisteredModelIds(): string[] {
   // Built-in IDs first so they sort at the top of selectors; custom IDs after.
   // Subagent-only entries are not main-model choices, so they are not cycled.
   const builtin = Object.keys(MODEL_REGISTRY).filter(id => !MODEL_REGISTRY[id].subagentOnly);
-  const custom = [...CUSTOM_MODELS.keys()].filter(id => !MODEL_REGISTRY[id]);
+  const custom = [...CUSTOM_MODELS.keys()].filter(id => !MODEL_REGISTRY[id] && !CUSTOM_MODELS.get(id)!.subagentOnly);
   return [...builtin, ...custom];
 }
 
@@ -689,6 +689,9 @@ export function validateCustomModelEntry(entry: unknown): { ok: true } | { ok: f
   }
   if (e.acceptsImages !== undefined && typeof e.acceptsImages !== 'boolean') {
     return { ok: false, error: 'acceptsImages must be boolean if provided' };
+  }
+  if (e.subagentOnly !== undefined && typeof e.subagentOnly !== 'boolean') {
+    return { ok: false, error: 'subagentOnly must be boolean if provided' };
   }
   if (e.subagentRoles !== undefined) {
     if (!Array.isArray(e.subagentRoles)) {
