@@ -4,7 +4,7 @@
 </p>
 
 <h1 align="center">DeepSeek Moby</h1>
-<h2 align="center">v0.9.0</h2>
+<h2 align="center">v0.9.1</h2>
 
 <p align="center">
   <strong>An AI coding assistant for VS Code.</strong>

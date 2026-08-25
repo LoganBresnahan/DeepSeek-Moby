@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-08-24
+
+The vision release, and a small one: DeepSeek shipped a first-party vision model nine days after 0.9.0, so image description now works with nothing but your DeepSeek key. Plus click-to-enlarge on image attachments and two settings-hygiene fixes found while dogfooding.
+
 ### Images work out of the box with your DeepSeek key
 
 DeepSeek shipped a first-party vision model (`deepseek-v4-flash-vision-exp`, [vision guide](https://api-docs.deepseek.com/guides/vision)) on the same endpoint and the same API key as the text models. Moby now registers it as the built-in `deepseek-v4-flash-vision` and makes it the **default** `image-describe` backend — attach a screenshot and it is described with no custom-model setup. Custom vision backends (Kimi K3, Gemini, OpenAI, …) still work exactly as before; pick them, or *Off*, under **Settings → Image Description (Vision)**.

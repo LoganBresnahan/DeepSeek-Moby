@@ -981,7 +981,9 @@ When a scenario has been verified in a dev host:
 
 **S7. Ollama context.** `qwen3-coder:30b` declares a 262,144 context window, but **Ollama's own `num_ctx` default is far smaller** — the model won't actually see that much unless the server is configured for it. Confirm behaviour on a long conversation, and if it truncates, the stencil comment should say so more loudly (or set it via `extraParams`).
 
-## M49. DeepSeek first-party vision as the default image-describe backend (P0)
+## M49. DeepSeek first-party vision as the default image-describe backend (P0) — DISCHARGED 2026-08-24
+
+**All steps walked in the dev host 2026-08-24 (user): S0 default surfaces on a clean config, S1 round-trip, S2 picker hygiene, S3 off placeholder, S5 answered by direct probe. Kept for the record.**
 
 **Why this matters:** `deepseek-v4-flash-vision` (wire `deepseek-v4-flash-vision-exp`) is now the **default** for every user with a DeepSeek key, and it was added from the [vision guide](https://api-docs.deepseek.com/guides/vision) alone — no turn has been run against it. The guide documents neither `response_format` nor `thinking` for the model, so the two things the router sends/omits are exactly the unknowns. This is M37 S3 (jsonMode on a *second* VL backend), finally answerable for free.
 
@@ -1001,7 +1003,9 @@ When a scenario has been verified in a dev host:
 
 **S4. Cost sanity.** Read `usage.prompt_tokens` on the sub call for a 512px rendition. The guide caps at 384 tokens per image; anything far above that means the `detail` default is upscaling and the request should pin `detail: 'low'` via `extraParams`.
 
-## M50. Image preview modal (P2)
+## M50. Image preview modal (P2) — DISCHARGED 2026-08-24
+
+**Walked in the dev host 2026-08-24 (user): transcript thumb, restored turn, composer chip, narrow panel all good. Kept for the record.**
 
 **Why this matters:** the modal reads the thumb's own `src`, so the only things a unit test can't see are layout (natural size capped to the viewport, in a narrow sidebar) and the real click path through the shadow DOM.
 
