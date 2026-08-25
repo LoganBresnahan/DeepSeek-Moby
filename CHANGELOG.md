@@ -13,6 +13,11 @@ DeepSeek shipped a first-party vision model (`deepseek-v4-flash-vision-exp`, [vi
 - New setting `moby.maxTokensV4FlashVision` (default 4,096).
 - New custom-model field `subagentOnly` — a vision-only or digest-only entry can stay out of the main-model picker and the `Moby: Switch Model` cycle while remaining available to the subagent pickers.
 
+### Settings hygiene
+
+- Changing a subagent model no longer writes a stray `webSearchDigest: { maxResults }` object into `moby.subagents`. VS Code folds the separate `moby.subagents.webSearchDigest.maxResults` setting into the object read, and the read-modify-write persisted it back — a schema violation that read as a role. Delete the nested block if it's in your settings.json; it was inert.
+- Picking a thinking level retires the 0.8.0 `reasoningEffort` key for that model instead of leaving both side by side.
+
 ### Click an image to enlarge it
 
 Image attachments — in the transcript and in the composer before you send — open in a preview modal on click, at natural size capped to the viewport. Escape, the backdrop or ✕ closes it. The preview shows the stored 512px rendition (the largest copy Moby keeps), so it is readable rather than a thumbnail, not the original.

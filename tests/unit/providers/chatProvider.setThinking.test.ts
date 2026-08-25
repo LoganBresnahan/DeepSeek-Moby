@@ -216,6 +216,30 @@ describe("ChatProvider webview handlers — setThinking / setThinkingLevel", () 
     );
   });
 
+  it('retires the 0.8.0 reasoningEffort key when thinkingLevel is written', async () => {
+    // Both keys are read (legacy fallback), so leaving the old one behind
+    // makes settings.json look like it carries two competing controls.
+    mobyConfig._store.modelOptions = { [V4_PRO]: { reasoningEffort: 'high', thinking: 'off' } };
+    const { dispatch } = buildHarness(V4_PRO);
+
+    await dispatch({ type: 'setThinkingLevel', model: V4_PRO, level: 'max' });
+
+    expect(mobyConfig.update).toHaveBeenCalledWith(
+      'modelOptions', { [V4_PRO]: { thinking: 'off', thinkingLevel: 'max' } }, 1
+    );
+  });
+
+  it('leaves reasoningEffort alone when only thinking is toggled — it is still the level fallback', async () => {
+    mobyConfig._store.modelOptions = { [V4_PRO]: { reasoningEffort: 'high' } };
+    const { dispatch } = buildHarness(V4_PRO);
+
+    await dispatch({ type: 'setThinking', model: V4_PRO, thinking: 'off' });
+
+    expect(mobyConfig.update).toHaveBeenCalledWith(
+      'modelOptions', { [V4_PRO]: { reasoningEffort: 'high', thinking: 'off' } }, 1
+    );
+  });
+
   it('preserves other models entries', async () => {
     mobyConfig._store.modelOptions = { 'deepseek-v4-flash-thinking': { thinkingLevel: 'max' } };
     const { dispatch } = buildHarness(V4_PRO);
@@ -237,5 +261,44 @@ describe("ChatProvider webview handlers — setThinking / setThinkingLevel", () 
     await dispatch({ type: 'setThinkingLevel', model: V4_PRO });
 
     expect(mobyConfig.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('ChatProvider webview handlers — moby.subagents writers', () => {
+  beforeEach(() => {
+    mobyConfig.update.mockClear();
+    mobyConfig._store = {};
+  });
+
+  // What VS Code's `get('subagents')` actually returns: the object PLUS the
+  // separately-registered `webSearchDigest.maxResults` leaf folded in.
+  const TREE_READ = {
+    'web-search-digest': 'off',
+    'image-describe': 'off',
+    webSearchDigest: { maxResults: 2 },
+  };
+
+  it('setSubagentModel writes role entries only — never the folded-in maxResults leaf', async () => {
+    mobyConfig._store.subagents = TREE_READ;
+    const { dispatch } = buildHarness('deepseek-v4-pro-thinking');
+
+    await dispatch({ type: 'setSubagentModel', role: 'image-describe', modelId: 'deepseek-v4-flash-vision' });
+
+    expect(mobyConfig.update).toHaveBeenCalledWith('subagents', {
+      'web-search-digest': 'off',
+      'image-describe': 'deepseek-v4-flash-vision',
+    }, 1);
+  });
+
+  it('setSubagentWebSearchDigest writes role entries only', async () => {
+    mobyConfig._store.subagents = TREE_READ;
+    const { dispatch } = buildHarness('deepseek-v4-pro-thinking');
+
+    await dispatch({ type: 'setSubagentWebSearchDigest', enabled: true, modelId: 'deepseek-v4-pro-thinking' });
+
+    expect(mobyConfig.update).toHaveBeenCalledWith('subagents', {
+      'web-search-digest': 'deepseek-v4-pro-thinking',
+      'image-describe': 'off',
+    }, 1);
   });
 });

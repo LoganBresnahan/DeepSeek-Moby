@@ -24,6 +24,7 @@ import { qrcodegen } from '../vendor/qrcodegen';
 import { getCapabilities, getAllRegisteredModels, supportsManualMode, MODEL_REGISTRY, resolveThinkingSelection } from '../models/registry';
 import type { ModelThinkingOptions } from '../models/registry';
 import { SubagentRouter } from '../subagents/router';
+import { roleEntriesOnly } from '../subagents/settings';
 import { isImageDescribeAvailable } from '../subagents/availability';
 
 export class ChatProvider implements vscode.WebviewViewProvider {
@@ -886,9 +887,11 @@ export class ChatProvider implements vscode.WebviewViewProvider {
           break;
         case 'setSubagentModel': {
           // `moby.subagents` is a nested object, so this rewrites one key
-          // rather than going through the flat-setting path.
+          // rather than going through the flat-setting path. Role entries
+          // only — the raw read folds in the `webSearchDigest.maxResults`
+          // leaf, which must not be written back (see subagents/settings.ts).
           const config = vscode.workspace.getConfiguration('moby');
-          const subs = { ...(config.get<Record<string, string>>('subagents') ?? {}) };
+          const subs = roleEntriesOnly(config.get('subagents'));
           subs[data.role as string] = data.modelId as string;
           await config.update('subagents', subs, vscode.ConfigurationTarget.Global);
           logger.settingsChanged(`subagents.${data.role}`, data.modelId);
@@ -942,7 +945,7 @@ export class ChatProvider implements vscode.WebviewViewProvider {
           const enabled = !!data.enabled;
           const modelId = typeof data.modelId === 'string' ? data.modelId : '';
           const config = vscode.workspace.getConfiguration('moby');
-          const current = config.get<Record<string, string>>('subagents') ?? {};
+          const current = roleEntriesOnly(config.get('subagents'));
           const next = { ...current, 'web-search-digest': enabled && modelId ? modelId : 'off' };
           await config.update('subagents', next, vscode.ConfigurationTarget.Global);
           break;
@@ -1607,7 +1610,11 @@ export class ChatProvider implements vscode.WebviewViewProvider {
   private async updateModelOptions(modelId: string, patch: ModelThinkingOptions): Promise<void> {
     const config = vscode.workspace.getConfiguration('moby');
     const current = config.get<Record<string, ModelThinkingOptions>>('modelOptions') ?? {};
-    const next = { ...current, [modelId]: { ...(current[modelId] ?? {}), ...patch } };
+    const merged: ModelThinkingOptions = { ...(current[modelId] ?? {}), ...patch };
+    // `thinkingLevel` supersedes the 0.8.0 `reasoningEffort` key; writing the
+    // new one is the moment to retire the old, or both linger side by side.
+    if (patch.thinkingLevel !== undefined) delete merged.reasoningEffort;
+    const next = { ...current, [modelId]: merged };
     await config.update('modelOptions', next, vscode.ConfigurationTarget.Global);
   }
 
