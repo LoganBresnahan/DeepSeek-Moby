@@ -1961,7 +1961,7 @@ export class ChatProvider implements vscode.WebviewViewProvider {
               <!-- Model selector - button acts as click target, parent is Shadow DOM host -->
               <div class="model-selector">
                 <button id="modelBtn" class="model-btn" title="Click to change model">
-                  <span id="currentModelName">Chat (V3)</span>
+                  <span id="currentModelName">Chat Style (V4 Flash)</span>
                   <span class="model-dropdown-arrow">▼</span>
                 </button>
                 <!-- Shadow DOM popup renders here via ModelSelectorShadowActor -->

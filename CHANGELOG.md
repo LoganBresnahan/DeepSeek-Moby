@@ -17,6 +17,10 @@ DeepSeek shipped a first-party vision model (`deepseek-v4-flash-vision-exp`, [vi
 - New setting `moby.maxTokensV4FlashVision` (default 4,096).
 - New custom-model field `subagentOnly` — a vision-only or digest-only entry can stay out of the main-model picker and the `Moby: Switch Model` cycle while remaining available to the subagent pickers.
 
+### V3 and R1 are gone upstream — the entries are relabelled
+
+DeepSeek's `/models` no longer lists V3 or R1; the `deepseek-chat` and `deepseek-reasoner` ids still answer, but as **V4 Flash**. Moby keeps both entries (your settings and saved sessions reference the ids) and relabels them **DeepSeek Chat Style (V4 Flash)** and **DeepSeek Reasoner Style (V4 Flash)** so the picker says what actually answers. Their limits and protocols are unchanged for now; a decision on retiring them is queued for 0.10. The release gate now checks every built-in wire id against the live `/models` list, so the next upstream rename is caught before a tag, not after.
+
 ### Settings hygiene
 
 - Changing a subagent model no longer writes a stray `webSearchDigest: { maxResults }` object into `moby.subagents`. VS Code folds the separate `moby.subagents.webSearchDigest.maxResults` setting into the object read, and the read-modify-write persisted it back — a schema violation that read as a role. Delete the nested block if it's in your settings.json; it was inert.

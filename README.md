@@ -78,8 +78,8 @@ The model doesn't just answer — it reads your files, searches your workspace, 
 |-------|----------|---------|------------|
 | **DeepSeek V4 Pro** *(default)* | Hardest problems — multi-step agentic work, large refactors | 1M tokens | 384K tokens |
 | **DeepSeek V4 Flash** | Cheap reasoning — exploration, planning, lighter tasks | 1M tokens | 384K tokens |
-| DeepSeek Chat (V3) | Legacy fast tier, no reasoning | 128K tokens | 8K tokens |
-| DeepSeek Reasoner (R1) | Legacy chain-of-thought, shell-driven | 128K tokens | 64K tokens |
+| DeepSeek Chat Style (V4 Flash) | The legacy `deepseek-chat` id — now served by V4 Flash, non-reasoning | 128K tokens† | 8K tokens |
+| DeepSeek Reasoner Style (V4 Flash) | The legacy `deepseek-reasoner` id — now served by V4 Flash, reasoning-first, shell-driven | 128K tokens† | 64K tokens |
 
 - Reasoning streams live in expandable **Thinking** dropdowns; tool calls dispatch inline as the model emits them
 - **Steer the reasoning** — the model picker carries Thinking On/Off and an Effort row for models that support them, so you can drop to a fast non-reasoning turn or spend more on a hard one. Both render from what the model declares, so a model that can't be switched off simply shows no Off pill
@@ -89,7 +89,7 @@ The model doesn't just answer — it reads your files, searches your workspace, 
 - **File context picker** — hand the model specific files yourself, independent of what it reads on its own
 - Switching models starts a fresh session — no mixed-model conversations
 
-*V3 and R1 remain available but are a generation behind; new work belongs on V4. R1 drives its agentic loop through inline `<shell>` tags rather than native tool calls — a deliberate design for models without tool-calling APIs, which is also what makes local text-only models workable.*
+*† DeepSeek retired V3 and R1 upstream in August 2026; the `deepseek-chat` / `deepseek-reasoner` ids still answer, served by V4 Flash. Moby keeps them as *styles* with their original limits so existing settings and sessions keep working, but new work belongs on the V4 entries. The Reasoner style drives its agentic loop through inline `<shell>` tags rather than native tool calls — a deliberate design for models without tool-calling APIs, which is also what makes local text-only models workable.*
 
 ### Code edits you control
 
@@ -215,8 +215,8 @@ The settings most people touch:
 |---------|---------|-------------|
 | `moby.maxTokensV4ProThinking` | `65536` | Max output tokens for V4 Pro. API cap: 384,000. |
 | `moby.maxTokensV4FlashThinking` | `65536` | Max output tokens for V4 Flash. API cap: 384,000. |
-| `moby.maxTokensChatModel` | `8192` | Max output tokens for Chat (V3). Range: 256–8,192. |
-| `moby.maxTokensReasonerModel` | `65536` | Max output tokens for Reasoner (R1). Range: 256–65,536. |
+| `moby.maxTokensChatModel` | `8192` | Max output tokens for the Chat style (`deepseek-chat`). Range: 256–8,192. |
+| `moby.maxTokensReasonerModel` | `65536` | Max output tokens for the Reasoner style (`deepseek-reasoner`). Range: 256–65,536. |
 | `moby.maxToolCalls` | `100` | Tool call iteration limit (native-tool models). 100 = no limit. |
 | `moby.maxShellIterations` | `100` | Shell command iteration limit (Reasoner). 100 = no limit. |
 | `moby.maxFileEditLoops` | `100` | Continuations after R1 produces file edits. 100 = no limit. |

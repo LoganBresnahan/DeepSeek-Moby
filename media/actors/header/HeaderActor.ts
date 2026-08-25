@@ -29,7 +29,7 @@ export interface HeaderState {
 }
 
 export interface HeaderElements {
-  /** Element to display model name (e.g., "Chat (V3)") */
+  /** Element to display model name (e.g., "Chat Style (V4 Flash)") */
   modelNameEl: HTMLElement;
   /** Optional element to display session title */
   titleEl?: HTMLElement;
@@ -99,9 +99,9 @@ export class HeaderActor extends EventStateActor {
   private getModelDisplayName(modelId: string): string {
     switch (modelId) {
       case 'deepseek-chat':
-        return 'Chat (V3)';
+        return 'Chat Style (V4 Flash)';
       case 'deepseek-reasoner':
-        return 'Reasoner (R1)';
+        return 'Reasoner Style (V4 Flash)';
       default:
         // Handle unknown models gracefully
         return modelId.replace('deepseek-', '').replace(/-/g, ' ');

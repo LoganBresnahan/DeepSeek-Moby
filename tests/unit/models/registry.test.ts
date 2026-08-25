@@ -521,7 +521,7 @@ describe('model registry', () => {
         expect(chat?.isCustom).toBe(false);
         // Display name carries a retirement hint since V3 chat/reasoner
         // are scheduled for removal 2026-07-24 (replaced by V4 variants).
-        expect(chat?.name).toContain('DeepSeek Chat (V3');
+        expect(chat?.name).toContain('DeepSeek Chat Style (V4 Flash)');
       });
 
       it('empty input clears existing custom models', () => {

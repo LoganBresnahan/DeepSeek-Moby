@@ -64,13 +64,13 @@ describe('HeaderActor', () => {
     it('updates model name element when session.model is published', () => {
       manager.publishDirect('session.model', 'deepseek-reasoner');
 
-      expect(modelNameEl.textContent).toBe('Reasoner (R1)');
+      expect(modelNameEl.textContent).toBe('Reasoner Style (V4 Flash)');
     });
 
     it('converts deepseek-chat to display name', () => {
       manager.publishDirect('session.model', 'deepseek-chat');
 
-      expect(modelNameEl.textContent).toBe('Chat (V3)');
+      expect(modelNameEl.textContent).toBe('Chat Style (V4 Flash)');
     });
 
     it('handles unknown model IDs gracefully', () => {
@@ -148,7 +148,7 @@ describe('HeaderActor', () => {
       // Refresh
       actor.refreshDisplays();
 
-      expect(modelNameEl.textContent).toBe('Reasoner (R1)');
+      expect(modelNameEl.textContent).toBe('Reasoner Style (V4 Flash)');
       expect(titleEl.textContent).toBe('Test');
     });
   });

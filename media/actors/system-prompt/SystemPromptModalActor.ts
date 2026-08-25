@@ -100,8 +100,8 @@ export class SystemPromptModalActor extends ModalShadowActor {
           <div class="prompt-dirty-actions">
             <select class="prompt-dirty-model" data-dirty-model>
               <option value="">Any model</option>
-              <option value="deepseek-chat">Chat (V3)</option>
-              <option value="deepseek-reasoner">Reasoner (R1)</option>
+              <option value="deepseek-chat">Chat Style (V4 Flash)</option>
+              <option value="deepseek-reasoner">Reasoner Style (V4 Flash)</option>
             </select>
             <button class="prompt-dirty-btn save" data-action="dirty-save">Save</button>
             <button class="prompt-dirty-btn discard" data-action="dirty-discard">Discard</button>
