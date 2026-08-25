@@ -350,11 +350,14 @@ export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
   // DeepSeek's first-party vision model (api-docs.deepseek.com/guides/vision,
   // added 2026-08). Same endpoint and same key as the text models, so it
   // works for anyone with a DeepSeek key — which is why it is the default
-  // `image-describe` backend. Subagent-only: the docs mention neither tool
-  // calling nor thinking for it, so nothing thinking-related is declared
-  // (a param the model doesn't take is a 400, ADR 0017) and it never runs
-  // the tool loop. The `-exp` wire id is experimental; a rename is a
-  // one-string change here and user settings keep the stable id.
+  // `image-describe` backend. Subagent-only: the docs mention no tool
+  // calling, so it never runs the tool loop. The docs also don't mention
+  // thinking, but the model reasons by default and the V4 off-knob was
+  // verified live 2026-08-24 (200, no reasoning_content) — declared so the
+  // router's thinkingMode:'disabled' actually lands. No levels declared:
+  // none documented, and a guessed param is a 400 (ADR 0017). The `-exp`
+  // wire id is experimental; a rename is a one-string change here and
+  // user settings keep the stable id.
   'deepseek-v4-flash-vision': {
     toolCalling: 'none',
     reasoningTokens: 'none',
@@ -369,6 +372,7 @@ export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
     tokenizer: 'deepseek-v4',
     requestFormat: 'openai',
     wireModelId: 'deepseek-v4-flash-vision-exp',
+    disableThinkingParam: { thinking: { type: 'disabled' } },
     promptStyle: 'minimal',
     acceptsImages: true,
     subagentRoles: ['image-describe'],

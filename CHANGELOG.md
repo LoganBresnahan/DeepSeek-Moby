@@ -6,6 +6,7 @@
 
 DeepSeek shipped a first-party vision model (`deepseek-v4-flash-vision-exp`, [vision guide](https://api-docs.deepseek.com/guides/vision)) on the same endpoint and the same API key as the text models. Moby now registers it as the built-in `deepseek-v4-flash-vision` and makes it the **default** `image-describe` backend — attach a screenshot and it is described with no custom-model setup. Custom vision backends (Kimi K3, Gemini, OpenAI, …) still work exactly as before; pick them, or *Off*, under **Settings → Image Description (Vision)**.
 
+- Descriptions run with reasoning off (the V4 off-knob, verified against the live endpoint) — about half the completion tokens and a fraction of the latency of the model's default.
 - The model is subagent-only: it never appears in the main-model picker or the `Moby: Switch Model` cycle.
 - The wire id carries DeepSeek's `-exp` suffix. When DeepSeek renames it, Moby ships a one-string update; the stable `deepseek-v4-flash-vision` id in your settings keeps working.
 - Image descriptions now spend tokens on your DeepSeek key by default. Set `moby.subagents.image-describe` to `"off"` to opt out.

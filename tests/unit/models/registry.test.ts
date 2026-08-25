@@ -131,9 +131,12 @@ describe('model registry', () => {
       expect(caps.wireModelId).toBe('deepseek-v4-flash-vision-exp');
     });
 
-    it('declares no thinking params — the vision docs document none, and a guessed param is a 400', () => {
+    it('declares the V4 off-knob (verified live 2026-08-24) but no levels — none are documented', () => {
+      // The router forces thinkingMode:'disabled' on every sub call; without
+      // the knob the model reasons anyway (~85 reasoning tokens + ~10s per
+      // image in the first dev-host run).
+      expect(caps.disableThinkingParam).toEqual({ thinking: { type: 'disabled' } });
       expect(caps.thinkingLevels).toBeUndefined();
-      expect(caps.disableThinkingParam).toBeUndefined();
       expect(caps.toolCalling).toBe('none');
     });
 
