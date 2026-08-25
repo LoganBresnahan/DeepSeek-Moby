@@ -1230,7 +1230,7 @@
   "devDependencies": {
     "@playwright/test": "^1.59.1",
     "@types/markdown-it": "^14.1.2",
-    "@types/node": "^18.x",
+    "@types/node": "^24.13.3",
     "@types/uuid": "^10.0.0",
     "@types/vscode": "^1.85.0",
     "@typescript-eslint/eslint-plugin": "^8.59.0",

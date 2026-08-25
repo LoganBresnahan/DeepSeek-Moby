@@ -338,7 +338,7 @@ See [docs/plans/completed/beta.md](docs/plans/completed/beta.md) for the priorit
 - `npx vitest run` — full suite (3000+ tests, ~8s). The historical worker OOM was fixed (root cause: a global `vi.resetModules()` beforeEach — see the comment in [vitest.config.ts](vitest.config.ts)); single-process full runs are fine now.
 - `npm run test:all` — same suites split into unit/actors/events/integration (what CI runs)
 - Targeted: `npx vitest run tests/unit/providers tests/unit/tools`
-- CI ([ci.yml](.github/workflows/ci.yml)): typecheck → build → four suites → `test:e2e` under xvfb. It runs the *full* e2e command but has no `DEEPSEEK_API_KEY`, so the real-API specs self-skip — broader than `/shipshape`'s harness tier, narrower than a release run.
+- CI ([ci.yml](.github/workflows/ci.yml)): typecheck → build → four suites → `test:e2e` under xvfb. **Runs on Node 24** (LTS; the previous 20.x pin outlived Node 20's April 2026 EOL by four months, and `@types/node` now tracks the same major so the types match the runtime CI tests on). Action pins are the Node 24 majors (`checkout@v7`, `setup-node@v7`, `upload-artifact@v7` / `download-artifact@v8` — a matched pair, keep them in step — `action-gh-release@v3`); `release.yml` is only exercised on a tag, so a bump there is first proven by the next release. It runs the *full* e2e command but has no `DEEPSEEK_API_KEY`, so the real-API specs self-skip — broader than `/shipshape`'s harness tier, narrower than a release run.
 
 ### The three e2e tiers — pick by cost
 
