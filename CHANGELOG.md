@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-10
+
+Security updates, plus one upstream model rename so the built-in DeepSeek models keep working. Expected to be the last release: Moby is no longer maintained.
+
+### DeepSeek V4.1 Flash
+
+DeepSeek replaced V4 Flash with V4.1 Flash, published under a new versionless id, `deepseek-flash`, which also reads images. The old ids still answer as aliases but are no longer listed, so Moby now asks for `deepseek-flash` directly. **DeepSeek V4 Flash** in the model picker and the default image-description model both run on it. Nothing behaves differently and your settings don't change; this keeps both working if DeepSeek retires the old ids.
+
+### Security
+
+Every update stays inside the dependency ranges 0.9.1 already declared.
+
+- **markdown-it 14.3.0 → 14.3.3.** Fixes quadratic-time paths in link handling, where a few hundred KB of crafted markdown could freeze the chat panel for tens of seconds. Moby renders model replies with markdown-it, and a reply can echo text from files or web pages the model read, so this is the update most worth having.
+- **MCP SDK 1.30.0 → 1.32.2**, with its dependencies (cross-spawn, zod, fast-uri, hono, body-parser, qs, proxy-addr, ip-address). Most of these advisories are in the SDK's HTTP server code, which Moby doesn't ship: it only uses the SDK's stdio client. The client-side ones only involve MCP servers you configure yourself.
+- Build and test tooling (browserslist, js-yaml, brace-expansion, source-map-js, terser, happy-dom). None of it ships in the extension.
+
+### No longer maintained
+
+Moby keeps working with your DeepSeek key or any endpoint you've configured, but its dependencies won't receive further security updates, and issues and pull requests won't be reviewed.
+
 ## [0.9.1] - 2026-08-24
 
 The vision release, and a small one: DeepSeek shipped a first-party vision model nine days after 0.9.0, so image description now works with nothing but your DeepSeek key. Plus click-to-enlarge on image attachments and two settings-hygiene fixes found while dogfooding.

@@ -4,7 +4,7 @@
 </p>
 
 <h1 align="center">DeepSeek Moby</h1>
-<h2 align="center">v0.9.1</h2>
+<h2 align="center">v0.9.2</h2>
 
 <p align="center">
   <strong>An AI coding assistant for VS Code.</strong>
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub><em>Validated primarily on the maintainer's development environment — coverage across OSes, VS Code versions, and model configurations is still expanding. Reproducible bug reports are very welcome on the <a href="https://github.com/LoganBresnahan/DeepSeek-Moby/issues">issue tracker</a>.</em></sub>
+  <strong>No longer maintained.</strong> 0.9.2 (December 2026) carries security fixes and is expected to be the last release. Moby keeps working, but its dependencies won't receive further security updates, and issues and pull requests won't be reviewed.
 </p>
 
 ---
