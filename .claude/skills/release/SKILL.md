@@ -153,7 +153,9 @@ npx -y @vscode/vsce show LoganBresnahan.deepseek-moby --json \
   | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s).versions;console.log(v[0].version,v.filter(x=>x.version===v[0].version).map(x=>x.targetPlatform).sort().join(" "))})'
 ```
 
-- The Marketplace must list the new version for all six target platforms.
+- The Marketplace must list the new version for all six target platforms. The
+  gallery lags the publish by several minutes while it verifies the package
+  (8 for 0.9.1, 6 for 0.9.2): poll, don't conclude the publish failed.
 - Dependabot closes lockfile-fixed alerts once they're on main, and the rescan
   often opens new dev-scope ones — re-run the alert query.
 - Mark the CLAUDE.md release section SHIPPED with the run link and the gates,
