@@ -86,6 +86,7 @@ The model doesn't just answer — it reads your files, searches your workspace, 
 - **Every shell command needs your approval** before it runs — allow/block once or permanently, with an editable rule list. (An "Allow All Commands" override exists for the brave.)
 - **LSP-backed navigation** — where VS Code's "Go to Definition" works, the model gets symbol-level tools instead of grepping blind: `outline`, `find_symbol`, `find_definition`, `find_references`, `get_symbol_source`, `hover` for a resolved type signature, and `get_diagnostics` to check whether an edit actually compiled. Availability is probed per language and declared to the model up front, and it uses your installed language extensions — nothing extra to install
 - **Extensible via [MCP](#mcp-servers)** — point Moby at an MCP server and its tools join the same toolset
+- **[Lifecycle hooks](#lifecycle-hooks)** — run your own commands on session start, prompt submit, and before/after every tool call; Claude Code's hook contract, so scripts carry over
 - **File context picker** — hand the model specific files yourself, independent of what it reads on its own
 - Switching models starts a fresh session — no mixed-model conversations
 
@@ -170,6 +171,24 @@ Moby is an [MCP](https://modelcontextprotocol.io) client. Declare stdio servers 
 - Servers run without per-call approval — the trust boundary is you adding it to your own settings. Moby declines the MCP `sampling` and `elicitation` capabilities, so a server can never drive the model
 
 Tools only; MCP prompts and resources are not wired up yet. stdio only — no HTTP/SSE transports.
+
+### Lifecycle hooks
+
+Run your own commands at fixed points in a turn — the same contract as Claude Code's hooks, so a script written for one works in the other. Declare them under `moby.hooks` in your user settings:
+
+```json
+"moby.hooks": {
+  "PreToolUse": [ { "command": "~/bin/guard.sh", "matcher": "^run_shell$" } ],
+  "SessionStart": [ { "command": "~/bin/orient.sh" } ]
+}
+```
+
+- Events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `SessionEnd`. The payload arrives as JSON on stdin (`hook_event_name`, `session_id`, `tool_name`, `tool_input`, …)
+- A hook can **inject** context (`additionalContext` on stdout) or **block** (`exit 2`, or a `deny`/`block` decision) — blocking is honoured on `UserPromptSubmit` and `PreToolUse`
+- Hooks are fail-open: a crashed or slow hook is a log line, not a stuck turn. A guard that must hold sets `"onFailure": "deny"`
+- **User settings only**, for the same reason as MCP servers — a cloned repo must not be able to run a command on your machine
+
+Full reference: [docs/guides/hooks.md](docs/guides/hooks.md).
 
 ### Typing `/`, `@`, and `:` in the composer
 

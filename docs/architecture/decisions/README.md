@@ -27,6 +27,7 @@ Short, dated records of significant architectural and behavioral decisions. Each
 | [0015](0015-composer-autocomplete-typed-invocation.md) | Composer autocomplete — typed invocation via a provider registry | Accepted — phases 1–3 shipped | 2026-08-04 |
 | [0016](0016-mcp-client-integration.md) | MCP client integration — stdio tools with user-scope trust | Accepted — all phases shipped; LSP-deprecation gate open (M44) | 2026-08-06 |
 | [0017](0017-declared-provider-differences.md) | Provider differences: declare serialization, code behavior | Accepted — thinking axes shipped; stencil refresh open (phase 7) | 2026-08-12 |
+| [0018](0018-lifecycle-hooks.md) | Lifecycle hooks: Claude Code's contract, block on two seams, fail open | Accepted — code-complete, never released (parked 2026-12-10 on `feat/lifecycle-hooks`); dev-host walk M51 open | 2026-08-25 |
 
 ## When to write an ADR
 

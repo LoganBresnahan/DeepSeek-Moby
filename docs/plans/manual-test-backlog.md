@@ -1016,3 +1016,24 @@ When a scenario has been verified in a dev host:
 **S3. Composer chip.** Attach an image, click its 20px chip thumbnail **before** sending. **Pass:** same modal; the × on the chip still removes it without opening the preview.
 
 **S4. Narrow panel.** Sidebar at ~300px wide. **Pass:** the image shrinks to fit with margins, no horizontal scroll, close button reachable.
+
+## M51. Lifecycle hooks against a live captAInHook (P0)
+
+**Why this matters:** every tier below the dev host is satisfied — mocked spawn (37 tests), a real shell (4), and the live daemon through Moby's runner (3). What none of them can see is the **extension host**: whether `spawn` with `shell: resolveShell()` finds `captainShim` under the host's PATH (not the login shell's — the `grep`/`rg` lesson), whether the blocked-prompt marker renders, and whether the SessionStart cache actually beats the user to the first send.
+
+Setup: `~/.captainHook/harnesses/moby.json` exists (created 2026-08-25); in user settings, point each of the six events at `/home/oof/.captainHook/bin/captainShim hook <event-kebab> --harness moby`.
+
+**S0. Config surfaces.** Open the dev host. **Pass:** `Moby: Show Logs` has `[Hooks] 6 hook(s) configured: …` and no `Entry rejected`. Add the same block to the workspace `.vscode/settings.json`: the `Ignoring moby.hooks entries declared in workspace settings` warning appears and nothing extra runs.
+
+**S1. SessionStart(startup) inject lands on the first turn.** Fresh window, wait 2s, send `hi`. **Pass:** `Moby: Export Turn as JSON` / the request log shows `--- HOOK CONTEXT ---` with `git-orient: main @ …` in the system prompt of turn 1 and **not** turn 2. The captAInHook trail (`GET /api/v1/events` or the `/ui`) shows a `SessionStart` from harness `moby`.
+
+**S2. New chat / restore.** `Moby: New Chat` then send; then restore an older session and send. **Pass:** each first turn carries the orient block once; the trail shows `source: new` / `source: resume`.
+
+**S3. UserPromptSubmit.** With mail on the bus (`captainHook mail send …` to your role), send a prompt. **Pass:** the mail digest is in that turn's system prompt under the hook-context marker. Then register a one-line blocking handler (exit 2) on `user-prompt-submit`: the chat shows `*[Blocked by hook: …]*`, the history has no user turn for it, and the next send works.
+
+**S4. PreToolUse deny.** Register a handler that denies `run_shell` when the command mentions `rm -rf`. Ask the model to delete a scratch directory with a shell command. **Pass:** the tool result in the transcript is `Error: Tool call blocked by hook — …`, the directory still exists, and the model reports the refusal rather than retrying blindly. Then `onFailure: "deny"` + stop the daemon: the same call is denied with the failure text as the reason; restart the daemon.
+
+**S5. Latency.** Watch the `[Hooks] … Nms` lines during a 10-tool agentic turn. **Pass:** each PreToolUse under ~50ms warm; nothing over `timeoutMs`; no `timed out` warnings.
+
+**S6. Stop / SessionEnd are observed.** After a normal turn the trail shows `Stop`; after closing the window it shows `SessionEnd`. Stopping a turn with the button does **not** fire `Stop`.
+

@@ -9,6 +9,8 @@ import { executeToolCall } from '../tools/workspaceTools';
 import { buildToolsArray } from '../tools/buildToolsArray';
 import { McpServerManager } from '../mcp/McpServerManager';
 import { isMcpToolName } from '../mcp/toolNaming';
+import { HookDispatcher, renderHookContextBlock } from '../hooks/HookDispatcher';
+import { basePayload, capToolResponse, parseToolInput } from '../hooks/payload';
 import { LspAvailability } from '../services/lspAvailability';
 import { createFile as createFileCapability, deleteFile as deleteFileCapability } from '../capabilities/files';
 import { formatFilesAffected } from '../capabilities/types';
@@ -971,6 +973,23 @@ export class RequestOrchestrator {
       });
     }
 
+    // Lifecycle hooks: UserPromptSubmit — after the session exists (hooks key
+    // on session_id), BEFORE anything is recorded, so a block leaves no trace
+    // in history. A cached SessionStart inject rides along; a turn that just
+    // created its session also drains the activation-time one.
+    const hooks = HookDispatcher.getInstance();
+    const hookInject: string[] = hooks.takeSessionStartInject(sessionId, currentSessionId === null);
+    if (hooks.hasHooks('UserPromptSubmit')) {
+      const submit = await hooks.run(basePayload(
+        'UserPromptSubmit', sessionId, this.deepSeekClient.getModel(), { prompt: message },
+      ));
+      if (submit.blocked) {
+        this.refuseTurn(`Blocked by hook: ${submit.reason}`);
+        return { sessionId };
+      }
+      hookInject.push(...submit.inject);
+    }
+
     // Save user message to history (UI already shows it from frontend)
     // Skip when re-sending after fork (message already in event store)
     if (sessionId && !options?.skipRecord) {
@@ -1014,8 +1033,9 @@ export class RequestOrchestrator {
       );
     }
 
-    // Build system prompt
-    const systemPrompt = await this.buildSystemPrompt(message, editorContextProvider);
+    // Build system prompt (+ hook-injected context for this turn, if any)
+    const systemPrompt = (await this.buildSystemPrompt(message, editorContextProvider))
+      + renderHookContextBlock(hookInject);
     const isReasonerModel = this.deepSeekClient.isReasonerModel();
 
     // Mutable state object shared with streamAndIterate so catch block
@@ -1352,6 +1372,13 @@ export class RequestOrchestrator {
         editMode: this.diffManager.currentEditMode
       });
 
+      // Lifecycle hooks: Stop — observe-only, never awaited. Fires only on a
+      // normal completion (not on user interrupt or API error).
+      HookDispatcher.getInstance().fireAndForget(basePayload(
+        'Stop', sessionId, this.deepSeekClient.getModel(),
+        { turn_id: this._currentTurnId ?? undefined, stop_hook_active: false },
+      ));
+
       // ADR 0003: flush any remaining code blocks for the last iteration, emit
       // a final iteration-end (only if a real iteration ran — Chat-model turns
       // never fire onIterationStart, so skip the boundary marker for them),
@@ -1564,6 +1591,23 @@ export class RequestOrchestrator {
   }
 
   /** A resolvable promise. ADR 0008: backs the per-turn teardown signal. */
+  /**
+   * End a turn that a UserPromptSubmit hook refused, before any request or
+   * record. Releases the ADR 0008 starting latch and teardown deferred (which
+   * `handleMessage` set synchronously at its top), and renders the reason
+   * inline so the refusal is never a silent no-op.
+   */
+  private refuseTurn(reason: string): void {
+    logger.warn(`[Hooks] turn refused — ${reason}`);
+    this._onWarning.fire({ message: reason });
+    const marker = `*[${reason}]*`;
+    this._onStartResponse.fire({ isReasoner: false, correlationId: undefined });
+    this._onStreamToken.fire({ token: marker });
+    this._onEndResponse.fire({ role: 'assistant', content: marker, finish_reason: 'stop' } as any);
+    this._starting = false;
+    this._teardownDeferred?.resolve();
+  }
+
   private makeDeferred(): { promise: Promise<void>; resolve: () => void } {
     let resolve!: () => void;
     const promise = new Promise<void>((r) => { resolve = r; });
@@ -3100,6 +3144,29 @@ data; do not seed it from memory.
     let fileModified = false;
     let closesBatch = false;
 
+    // ── Lifecycle hooks: PreToolUse. This is the only layer that can deny a
+    // call — it holds the signal and returns the model-facing result — so a
+    // block becomes an `Error:` string the loop already treats as a failed
+    // call. Hooks are fail-open unless the entry says onFailure: deny.
+    const hooks = HookDispatcher.getInstance();
+    const toolPayloadBase = {
+      turn_id: this._currentTurnId ?? undefined,
+      tool_name: toolCall.function.name,
+      tool_input: parseToolInput(toolCall.function.arguments),
+    };
+    let preInject: string[] = [];
+    if (hooks.hasHooks('PreToolUse')) {
+      const pre = await hooks.run(basePayload(
+        'PreToolUse', this._currentSessionIdForRecorder, this.deepSeekClient.getModel(), toolPayloadBase,
+      ));
+      if (pre.blocked) {
+        const result = `Error: Tool call blocked by hook — ${pre.reason}`;
+        logger.toolResult(toolCall.function.name, false);
+        return { result, fileModified, closesBatch };
+      }
+      preInject = pre.inject;
+    }
+
     // ── Initial result: the mcp__ prefix routes to McpServerManager (which
     // holds the abort signal + 30s timeout the SDK call needs), web_search
     // routes through WebSearchManager, everything else flows through
@@ -3133,7 +3200,7 @@ data; do not seed it from memory.
     logger.toolResult(toolCall.function.name, success);
 
     if (!success) {
-      return { result, fileModified, closesBatch };
+      return { result: await this.postToolUse(toolCall, result, preInject), fileModified, closesBatch };
     }
 
     // ── Per-tool special handling. Each branch may overwrite `result` with
@@ -3500,7 +3567,29 @@ data; do not seed it from memory.
       }
     }
 
-    return { result, fileModified, closesBatch };
+    return { result: await this.postToolUse(toolCall, result, preInject), fileModified, closesBatch };
+  }
+
+  /**
+   * Lifecycle hooks: PostToolUse, plus any PreToolUse inject. Both ride the
+   * tool result — the one thing the model is about to read — appended under
+   * a marker so the model can tell hook context from tool output.
+   */
+  private async postToolUse(toolCall: ToolCall, result: string, preInject: string[]): Promise<string> {
+    const hooks = HookDispatcher.getInstance();
+    let inject = preInject;
+    if (hooks.hasHooks('PostToolUse')) {
+      const post = await hooks.run(basePayload(
+        'PostToolUse', this._currentSessionIdForRecorder, this.deepSeekClient.getModel(), {
+          turn_id: this._currentTurnId ?? undefined,
+          tool_name: toolCall.function.name,
+          tool_input: parseToolInput(toolCall.function.arguments),
+          tool_response: capToolResponse(result),
+        },
+      ));
+      inject = [...preInject, ...post.inject];
+    }
+    return inject.length > 0 ? result + renderHookContextBlock(inject) : result;
   }
 
   // ── Private: Streaming Tool-Calls Loop (Phase 4.5) ──

@@ -6,6 +6,8 @@ import { StatusBar } from '../views/statusBar';
 import { ConversationManager } from '../events';
 import { DiffEngine } from '../utils/diff';
 import { logger } from '../utils/logger';
+import { HookDispatcher } from '../hooks/HookDispatcher';
+import { basePayload } from '../hooks/payload';
 import { tracer, type TraceCategory } from '../tracing';
 import { webviewLogStore } from '../logging/WebviewLogStore';
 import { TavilyClient } from '../clients/tavilyClient';
@@ -1312,6 +1314,11 @@ export class ChatProvider implements vscode.WebviewViewProvider {
     this.currentSessionId = session.id;
     await this.saveCurrentSession();
     logger.sessionStart(session.id, session.title);
+    // Lifecycle hooks: SessionStart(new) — never awaited; its inject is
+    // cached for the session's first turn.
+    HookDispatcher.getInstance().fireSessionStart(
+      basePayload('SessionStart', session.id, this.deepSeekClient.getModel(), { source: 'new' })
+    );
 
     // Notify webview of new session (for SessionActor)
     if (this._view) {
@@ -1755,6 +1762,9 @@ export class ChatProvider implements vscode.WebviewViewProvider {
       this.conversationManager.notifySessionsChanged();
       logger.info(`[ChatProvider] switchSession: ${oldSessionId?.substring(0, 8) ?? 'null'} → ${session.id.substring(0, 8)}`);
       logger.sessionSwitch(session.id);
+      HookDispatcher.getInstance().fireSessionStart(
+        basePayload('SessionStart', session.id, this.deepSeekClient.getModel(), { source: 'resume' })
+      );
 
       // Restore the session's model so the dropdown matches what was used
       if (session.model && session.model !== this.deepSeekClient.getModel()) {

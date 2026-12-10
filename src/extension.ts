@@ -17,6 +17,8 @@ import { CUSTOM_MODEL_TEMPLATES } from './models/customModelTemplates';
 import { loadMcpServers } from './mcp/config';
 import { McpServerManager } from './mcp/McpServerManager';
 import { manageMcpServers } from './mcp/manageServers';
+import { HookDispatcher } from './hooks/HookDispatcher';
+import { hookCwd } from './hooks/payload';
 import { SubagentRouter } from './subagents/router';
 import { isImageDescribeAvailable } from './subagents/availability';
 import * as crypto from 'crypto';
@@ -68,6 +70,26 @@ export async function activate(context: vscode.ExtensionContext) {
   };
   reportMcpServers();
 
+  // Lifecycle hooks share the MCP trust boundary: global scope only, because
+  // a hook command runs with no approval (and SessionStart with no user
+  // action at all). Same reporter shape; the dispatcher re-reads on demand.
+  const reportHooks = () => {
+    const { hooks, errors, ignoredNonGlobalScope } = HookDispatcher.getInstance().reload();
+    if (hooks.length > 0) {
+      const byEvent = new Map<string, number>();
+      for (const h of hooks) byEvent.set(h.event, (byEvent.get(h.event) ?? 0) + 1);
+      logger.info(`[Hooks] ${hooks.length} hook(s) configured: ${[...byEvent].map(([e, n]) => `${e}×${n}`).join(', ')}`);
+    }
+    for (const err of errors) logger.warn(`[Hooks] Entry rejected — ${err}`);
+    if (ignoredNonGlobalScope) {
+      logger.warn(
+        '[Hooks] Ignoring moby.hooks entries declared in workspace settings — ' +
+        'hooks are read from user settings only, because a hook command runs without approval.'
+      );
+    }
+  };
+  reportHooks();
+
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('moby.customModels')) {
@@ -77,6 +99,9 @@ export async function activate(context: vscode.ExtensionContext) {
       if (e.affectsConfiguration('moby.mcpServers')) {
         reportMcpServers();
         void McpServerManager.getInstance().reconcile();
+      }
+      if (e.affectsConfiguration('moby.hooks')) {
+        reportHooks();
       }
       // Phase 4 — re-broadcast the model list when modelOptions changes
       // (per-model reasoningEffort overrides) so the selector's active
@@ -148,6 +173,17 @@ export async function activate(context: vscode.ExtensionContext) {
     })
   );
   mcpServerManager.warmUp(context.extension.packageJSON.version);
+
+  // Lifecycle hooks: SessionStart(startup) never blocks activation — its
+  // inject is cached and lands on the first turn if it arrives in time.
+  HookDispatcher.getInstance().fireSessionStart({
+    hook_event_name: 'SessionStart',
+    session_id: null,
+    cwd: hookCwd(),
+    harness: 'moby',
+    model: deepSeekClient.getModel(),
+    source: 'startup',
+  });
 
   // Initialize conversation manager (event sourcing) with encrypted DB
   const dbEncryptionKey = await getOrCreateEncryptionKey(context);
@@ -962,6 +998,14 @@ async function exportTestFixture(context: vscode.ExtensionContext): Promise<void
 }
 
 export function deactivate() {
+  // Observe-only; deactivate() cannot await, and nothing consumes the answer.
+  HookDispatcher.getInstance().fireAndForget({
+    hook_event_name: 'SessionEnd',
+    session_id: null,
+    cwd: hookCwd(),
+    harness: 'moby',
+    model: deepSeekClient?.getModel() ?? '',
+  });
   if (conversationManager) {
     conversationManager.dispose();
   }

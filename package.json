@@ -659,6 +659,333 @@
             "additionalProperties": false
           }
         },
+        "moby.hooks": {
+          "type": "object",
+          "default": {},
+          "scope": "window",
+          "markdownDescription": "Lifecycle hooks — commands Moby runs at fixed points in a turn, with a JSON payload on stdin (Claude Code's hook contract: same event names, same fields, exit 2 = block with stderr as the reason, JSON on stdout for `additionalContext` / `permissionDecision`).\n\n**Read from your user settings only** — hooks declared in a workspace's `.vscode/settings.json` are ignored (with a warning in the log), because a hook runs on your machine with no approval.\n\nEvents: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `SessionEnd`. Blocking is honoured on `UserPromptSubmit` and `PreToolUse`; hooks are fail-open (a failed or timed-out hook is logged and ignored).\n\nExample:\n```json\n\"moby.hooks\": {\n  \"PreToolUse\": [ { \"command\": \"captainShim hook pre-tool-use --harness moby\", \"matcher\": \"run_shell|mcp__.*\" } ]\n}\n```",
+          "properties": {
+            "SessionStart": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "Shell command line to run. Receives the event payload as JSON on stdin."
+                  },
+                  "matcher": {
+                    "type": "string",
+                    "description": "Regex tested against tool_name. PreToolUse / PostToolUse only; omit to match every tool."
+                  },
+                  "timeoutMs": {
+                    "type": "number",
+                    "default": 10000,
+                    "minimum": 1,
+                    "maximum": 60000,
+                    "description": "Kill the hook after this many milliseconds and treat it as a no-op."
+                  },
+                  "onFailure": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "deny"
+                    ],
+                    "default": "allow",
+                    "description": "What a failed hook (timeout, spawn error, non-zero exit) counts as. \"deny\" is only valid on UserPromptSubmit / PreToolUse and turns a failure into a block."
+                  },
+                  "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Extra environment variables for the hook process."
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "description": "Working directory. Defaults to the workspace root."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set false to keep the entry but not run it."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Hooks run on SessionStart."
+            },
+            "UserPromptSubmit": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "Shell command line to run. Receives the event payload as JSON on stdin."
+                  },
+                  "matcher": {
+                    "type": "string",
+                    "description": "Regex tested against tool_name. PreToolUse / PostToolUse only; omit to match every tool."
+                  },
+                  "timeoutMs": {
+                    "type": "number",
+                    "default": 10000,
+                    "minimum": 1,
+                    "maximum": 60000,
+                    "description": "Kill the hook after this many milliseconds and treat it as a no-op."
+                  },
+                  "onFailure": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "deny"
+                    ],
+                    "default": "allow",
+                    "description": "What a failed hook (timeout, spawn error, non-zero exit) counts as. \"deny\" is only valid on UserPromptSubmit / PreToolUse and turns a failure into a block."
+                  },
+                  "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Extra environment variables for the hook process."
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "description": "Working directory. Defaults to the workspace root."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set false to keep the entry but not run it."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Hooks run on UserPromptSubmit."
+            },
+            "PreToolUse": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "Shell command line to run. Receives the event payload as JSON on stdin."
+                  },
+                  "matcher": {
+                    "type": "string",
+                    "description": "Regex tested against tool_name. PreToolUse / PostToolUse only; omit to match every tool."
+                  },
+                  "timeoutMs": {
+                    "type": "number",
+                    "default": 10000,
+                    "minimum": 1,
+                    "maximum": 60000,
+                    "description": "Kill the hook after this many milliseconds and treat it as a no-op."
+                  },
+                  "onFailure": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "deny"
+                    ],
+                    "default": "allow",
+                    "description": "What a failed hook (timeout, spawn error, non-zero exit) counts as. \"deny\" is only valid on UserPromptSubmit / PreToolUse and turns a failure into a block."
+                  },
+                  "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Extra environment variables for the hook process."
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "description": "Working directory. Defaults to the workspace root."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set false to keep the entry but not run it."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Hooks run on PreToolUse."
+            },
+            "PostToolUse": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "Shell command line to run. Receives the event payload as JSON on stdin."
+                  },
+                  "matcher": {
+                    "type": "string",
+                    "description": "Regex tested against tool_name. PreToolUse / PostToolUse only; omit to match every tool."
+                  },
+                  "timeoutMs": {
+                    "type": "number",
+                    "default": 10000,
+                    "minimum": 1,
+                    "maximum": 60000,
+                    "description": "Kill the hook after this many milliseconds and treat it as a no-op."
+                  },
+                  "onFailure": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "deny"
+                    ],
+                    "default": "allow",
+                    "description": "What a failed hook (timeout, spawn error, non-zero exit) counts as. \"deny\" is only valid on UserPromptSubmit / PreToolUse and turns a failure into a block."
+                  },
+                  "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Extra environment variables for the hook process."
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "description": "Working directory. Defaults to the workspace root."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set false to keep the entry but not run it."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Hooks run on PostToolUse."
+            },
+            "Stop": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "Shell command line to run. Receives the event payload as JSON on stdin."
+                  },
+                  "matcher": {
+                    "type": "string",
+                    "description": "Regex tested against tool_name. PreToolUse / PostToolUse only; omit to match every tool."
+                  },
+                  "timeoutMs": {
+                    "type": "number",
+                    "default": 10000,
+                    "minimum": 1,
+                    "maximum": 60000,
+                    "description": "Kill the hook after this many milliseconds and treat it as a no-op."
+                  },
+                  "onFailure": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "deny"
+                    ],
+                    "default": "allow",
+                    "description": "What a failed hook (timeout, spawn error, non-zero exit) counts as. \"deny\" is only valid on UserPromptSubmit / PreToolUse and turns a failure into a block."
+                  },
+                  "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Extra environment variables for the hook process."
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "description": "Working directory. Defaults to the workspace root."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set false to keep the entry but not run it."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Hooks run on Stop."
+            },
+            "SessionEnd": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "Shell command line to run. Receives the event payload as JSON on stdin."
+                  },
+                  "matcher": {
+                    "type": "string",
+                    "description": "Regex tested against tool_name. PreToolUse / PostToolUse only; omit to match every tool."
+                  },
+                  "timeoutMs": {
+                    "type": "number",
+                    "default": 10000,
+                    "minimum": 1,
+                    "maximum": 60000,
+                    "description": "Kill the hook after this many milliseconds and treat it as a no-op."
+                  },
+                  "onFailure": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "deny"
+                    ],
+                    "default": "allow",
+                    "description": "What a failed hook (timeout, spawn error, non-zero exit) counts as. \"deny\" is only valid on UserPromptSubmit / PreToolUse and turns a failure into a block."
+                  },
+                  "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Extra environment variables for the hook process."
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "description": "Working directory. Defaults to the workspace root."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set false to keep the entry but not run it."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Hooks run on SessionEnd."
+            }
+          },
+          "additionalProperties": false
+        },
         "moby.temperature": {
           "type": "number",
           "default": 0.7,

@@ -38,6 +38,9 @@ export type TraceCategory =
   | 'command.check'      // Command checked against rules
   | 'command.approval'   // Approval requested/resolved
 
+  // Lifecycle hooks (moby.hooks)
+  | 'hook.execute'       // One hook command ran for one event
+
   // File Context
   | 'file.context'      // File context operations (search, select, inject)
 

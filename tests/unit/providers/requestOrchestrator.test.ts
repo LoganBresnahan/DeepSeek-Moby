@@ -3415,4 +3415,159 @@ describe('RequestOrchestrator', () => {
       expect(finalCall?.[7]).toMatchObject({ status: 'complete' });
     });
   });
+
+  // ── Lifecycle hooks (docs/plans/lifecycle-hooks.md) ──
+  describe('lifecycle hooks', () => {
+    const { EventEmitter } = require('events');
+    const { PassThrough } = require('stream');
+    let HookDispatcher: any;
+    let spawned: Array<{ command: string; payload: any }>;
+    let scripts: Record<string, { stdout?: string; stderr?: string; exit?: number }>;
+
+    const hookEntry = (event: string, command: string, over: any = {}) => ({
+      event, index: 0, command, timeoutMs: 500, onFailure: 'allow', env: {}, enabled: true, ...over,
+    });
+
+    function installHooks(hooks: any[]) {
+      const spawn = (command: string) => {
+        const s = scripts[command] ?? {};
+        const child: any = new EventEmitter();
+        child.stdout = new PassThrough(); child.stderr = new PassThrough();
+        child.stdin = new PassThrough();
+        let stdin = '';
+        child.stdin.on('data', (d: Buffer) => { stdin += d.toString(); });
+        child.stdin.on('end', () => {
+          spawned.push({ command, payload: JSON.parse(stdin) });
+          if (s.stdout) child.stdout.write(s.stdout);
+          if (s.stderr) child.stderr.write(s.stderr);
+          setImmediate(() => child.emit('close', s.exit ?? 0));
+        });
+        child.kill = vi.fn();
+        return child;
+      };
+      HookDispatcher.instance = HookDispatcher.createForTest({
+        spawn, load: () => ({ hooks, errors: [], ignoredNonGlobalScope: false }),
+      });
+    }
+
+    beforeEach(async () => {
+      ({ HookDispatcher } = await import('../../../src/hooks/HookDispatcher'));
+      spawned = [];
+      scripts = {};
+      installHooks([]);
+    });
+    afterEach(() => { HookDispatcher.instance = undefined; });
+
+    const mcpCall = { id: 't1', type: 'function', function: { name: 'mcp__pharos__hover', arguments: '{"uri":"file:///a.ts"}' } };
+
+    describe('PreToolUse / PostToolUse in dispatchToolCall', () => {
+      let executeTool: ReturnType<typeof vi.fn>;
+      beforeEach(async () => {
+        const { McpServerManager } = await import('../../../src/mcp/McpServerManager');
+        executeTool = vi.fn(async () => 'hover text');
+        (McpServerManager as any).instance = { executeTool };
+      });
+      afterEach(async () => {
+        const { McpServerManager } = await import('../../../src/mcp/McpServerManager');
+        (McpServerManager as any).instance = undefined;
+      });
+
+      it('a PreToolUse deny returns an Error: result WITHOUT running the tool', async () => {
+        installHooks([hookEntry('PreToolUse', 'guard')]);
+        scripts.guard = { exit: 2, stderr: 'no hover on fridays' };
+        const dispatch = await (orchestrator as any).dispatchToolCall(mcpCall, new AbortController().signal);
+        expect(dispatch.result).toBe('Error: Tool call blocked by hook — no hover on fridays');
+        expect(executeTool).not.toHaveBeenCalled();
+        // The hook saw the parsed arguments, not the raw JSON string.
+        expect(spawned[0].payload).toMatchObject({
+          hook_event_name: 'PreToolUse', harness: 'moby', tool_name: 'mcp__pharos__hover',
+          tool_input: { uri: 'file:///a.ts' },
+        });
+      });
+
+      it('a matcher that does not match means the tool runs with no hook spawned', async () => {
+        installHooks([hookEntry('PreToolUse', 'guard', { matcher: '^run_shell$' })]);
+        const dispatch = await (orchestrator as any).dispatchToolCall(mcpCall, new AbortController().signal);
+        expect(dispatch.result).toBe('hover text');
+        expect(spawned).toEqual([]);
+      });
+
+      it('Pre and Post injects both ride the tool result, under the hook-context marker', async () => {
+        installHooks([hookEntry('PreToolUse', 'pre'), hookEntry('PostToolUse', 'post')]);
+        scripts.pre = { stdout: '{"hookSpecificOutput":{"additionalContext":"from pre"}}' };
+        scripts.post = { stdout: '{"event":"PostToolUse","effect":{"kind":"inject","text":"from post"}}' };
+        const dispatch = await (orchestrator as any).dispatchToolCall(mcpCall, new AbortController().signal);
+        expect(dispatch.result).toBe('hover text\n\n--- HOOK CONTEXT ---\nfrom pre\n\nfrom post\n--- END HOOK CONTEXT ---\n');
+        expect(executeTool).toHaveBeenCalledTimes(1);
+        // PostToolUse saw the tool's own response.
+        expect(spawned.find(s => s.command === 'post')!.payload).toMatchObject({ tool_response: 'hover text' });
+      });
+
+      it('a crashed hook is fail-open: the tool runs, the result is untouched', async () => {
+        installHooks([hookEntry('PreToolUse', 'crash')]);
+        scripts.crash = { exit: 1, stderr: 'boom' };
+        const dispatch = await (orchestrator as any).dispatchToolCall(mcpCall, new AbortController().signal);
+        expect(dispatch.result).toBe('hover text');
+      });
+    });
+
+    describe('UserPromptSubmit / SessionStart / Stop in handleMessage', () => {
+      it('a blocked prompt records nothing, sends nothing, and releases the generating latch', async () => {
+        installHooks([hookEntry('UserPromptSubmit', 'gate')]);
+        scripts.gate = { stdout: '{"decision":"block","reason":"not now"}' };
+        const warnings: string[] = [];
+        orchestrator.onWarning(w => warnings.push(w.message));
+        const ends: any[] = [];
+        orchestrator.onEndResponse(e => ends.push(e));
+
+        const result = await orchestrator.handleMessage('deploy it', 'session-1', async () => '', undefined);
+
+        expect(result.sessionId).toBe('session-1');
+        expect(mockConversation.recordUserMessage).not.toHaveBeenCalled();
+        expect(mockClient.streamChat).not.toHaveBeenCalled();
+        expect(warnings).toEqual(['Blocked by hook: not now']);
+        expect(ends.at(-1).content).toBe('*[Blocked by hook: not now]*');
+        expect(orchestrator.isGenerating()).toBe(false);
+        expect(spawned[0].payload).toMatchObject({ hook_event_name: 'UserPromptSubmit', prompt: 'deploy it', session_id: 'session-1' });
+      });
+
+      it('an injected prompt hook lands in the system prompt for that turn', async () => {
+        installHooks([hookEntry('UserPromptSubmit', 'digest')]);
+        scripts.digest = { stdout: '{"hookSpecificOutput":{"additionalContext":"📬 2 unread"}}' };
+        await orchestrator.handleMessage('hi', 'session-1', async () => '', undefined);
+        const systemPrompt = mockClient.streamChat.mock.calls[0][2] as string;
+        expect(systemPrompt).toContain('--- HOOK CONTEXT ---\n📬 2 unread\n--- END HOOK CONTEXT ---');
+        expect(mockConversation.recordUserMessage).toHaveBeenCalledTimes(1);
+      });
+
+      it('a cached SessionStart inject lands on the FIRST turn of that session only', async () => {
+        installHooks([hookEntry('SessionStart', 'orient')]);
+        scripts.orient = { stdout: '{"hookSpecificOutput":{"additionalContext":"main @ abc123, clean"}}' };
+        HookDispatcher.instance.fireSessionStart({
+          hook_event_name: 'SessionStart', session_id: 'session-1', cwd: '/w', harness: 'moby', model: 'm', source: 'resume',
+        });
+        await new Promise(r => setTimeout(r, 20));
+
+        await orchestrator.handleMessage('first', 'session-1', async () => '', undefined);
+        await orchestrator.handleMessage('second', 'session-1', async () => '', undefined);
+        const prompts = mockClient.streamChat.mock.calls.map(c => c[2] as string);
+        expect(prompts[0]).toContain('main @ abc123, clean');
+        expect(prompts[1]).not.toContain('main @ abc123, clean');
+      });
+
+      it('Stop fires after a normal completion with the turn id, and is not awaited', async () => {
+        installHooks([hookEntry('Stop', 'pulse')]);
+        await orchestrator.handleMessage('hi', 'session-1', async () => '', undefined);
+        await new Promise(r => setTimeout(r, 20));
+        const stop = spawned.find(s => s.command === 'pulse');
+        expect(stop?.payload).toMatchObject({ hook_event_name: 'Stop', session_id: 'session-1', stop_hook_active: false });
+        expect(stop?.payload.turn_id).toMatch(/^session-1-\d+$/);
+      });
+
+      it('with no hooks configured nothing is spawned anywhere in a turn', async () => {
+        await orchestrator.handleMessage('hi', 'session-1', async () => '', undefined);
+        expect(spawned).toEqual([]);
+      });
+    });
+  });
 });
