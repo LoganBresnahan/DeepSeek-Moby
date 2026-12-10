@@ -138,8 +138,8 @@ export interface ModelCapabilities {
   extraParams?: Record<string, unknown>;
 
   /** Wire model id, when it differs from the registry key. The V4 entries are
-   *  keyed `…-thinking` for historical reasons but the API expects the bare
-   *  `deepseek-v4-flash` / `-pro`. Explicit beats the old implicit suffix
+   *  keyed `…-thinking` for historical reasons but the API expects
+   *  `deepseek-flash` / `deepseek-v4-pro`. Explicit beats the old implicit suffix
    *  strip, which silently coupled renaming an entry to changing the wire. */
   wireModelId?: string;
 
@@ -282,7 +282,7 @@ export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
     supportsTemperature: true,
     maxOutputTokens: 65536,
     maxOutputTokensCap: 384000,
-    contextWindow: 1_048_576,        // 1M (DeepSeek-V4-Flash)
+    contextWindow: 1_048_576,        // 1M (DeepSeek-V4.1-Flash)
     maxTokensConfigKey: 'maxTokensV4FlashThinking',
     streaming: true,
     apiEndpoint: 'https://api.deepseek.com',
@@ -299,7 +299,7 @@ export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
     defaultThinkingLevel: 'high',
     disableThinkingParam: { thinking: { type: 'disabled' } },
     noSamplingParamsWhenThinking: true,
-    wireModelId: 'deepseek-v4-flash',
+    wireModelId: 'deepseek-flash',   // V4.1 Flash since 2026-12; 'deepseek-v4-flash' is an unlisted alias
     reasoningEcho: 'required',
     promptStyle: 'minimal',
     // Phase 4.5 — single streaming pipeline replaces the chat() probe +
@@ -356,8 +356,9 @@ export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
   // verified live 2026-08-24 (200, no reasoning_content) — declared so the
   // router's thinkingMode:'disabled' actually lands. No levels declared:
   // none documented, and a guessed param is a 400 (ADR 0017). The `-exp`
-  // wire id is experimental; a rename is a one-string change here and
-  // user settings keep the stable id.
+  // wire id left /models in 2026-12 when V4.1 Flash (`deepseek-flash`) went
+  // natively multimodal; image + JSON mode + off-knob re-verified on it
+  // 2026-12-10. User settings keep the stable id.
   'deepseek-v4-flash-vision': {
     toolCalling: 'none',
     reasoningTokens: 'none',
@@ -371,7 +372,7 @@ export const MODEL_REGISTRY: Record<string, ModelCapabilities> = {
     apiEndpoint: 'https://api.deepseek.com',
     tokenizer: 'deepseek-v4',
     requestFormat: 'openai',
-    wireModelId: 'deepseek-v4-flash-vision-exp',
+    wireModelId: 'deepseek-flash',
     disableThinkingParam: { thinking: { type: 'disabled' } },
     promptStyle: 'minimal',
     acceptsImages: true,

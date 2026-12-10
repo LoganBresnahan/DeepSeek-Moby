@@ -8,6 +8,11 @@
  *     `deepseek-reasoner` now return `model: "deepseek-v4-flash"`, so the V3/R1
  *     entries silently drive V4 Flash with V3/R1 capabilities.
  *
+ * It fired on 2026-12-10: V4.1 Flash shipped as the versionless
+ * `deepseek-flash`, `/models` dropped `deepseek-v4-flash` and the `-exp` vision
+ * id (both still answer, as aliases), and every alias now serves
+ * `deepseek-flash`. The Flash entries were re-pointed to it for 0.9.2.
+ *
  * Real API, real key, ~2 tiny completions — runs only under the full
  * `test:e2e` tier (the release gate) and self-skips keyless like its siblings.
  * No VS Code launched.
@@ -26,8 +31,8 @@ const BASE = 'https://api.deepseek.com';
  * Tracked in CLAUDE.md Active Bugs (V3/R1 alias finding).
  */
 const KNOWN_ALIASES: Record<string, string> = {
-  'deepseek-chat': 'deepseek-v4-flash',
-  'deepseek-reasoner': 'deepseek-v4-flash',
+  'deepseek-chat': 'deepseek-flash',
+  'deepseek-reasoner': 'deepseek-flash',
 };
 
 test.describe('Release gate: built-in wire ids vs the live API', () => {

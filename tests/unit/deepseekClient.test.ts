@@ -210,7 +210,7 @@ describe('DeepSeekClient — non-streaming', () => {
   });
 
   describe('applyThinkingMode (via chat())', () => {
-    it('strips the -thinking suffix from the wire model id', async () => {
+    it('sends the wireModelId, not the registry key', async () => {
       mockConfigValues.set('model', 'deepseek-v4-flash-thinking');
       mockSecrets.get.mockResolvedValue('test-key');
       stubChatResponse();
@@ -218,7 +218,7 @@ describe('DeepSeekClient — non-streaming', () => {
 
       await client.chat([{ role: 'user', content: 'hi' }]);
       const body = lastRequestBody();
-      expect(body.model).toBe('deepseek-v4-flash');
+      expect(body.model).toBe('deepseek-flash');
     });
 
     it('injects thinking + reasoning_effort fields on V4-thinking', async () => {
@@ -297,7 +297,7 @@ describe('DeepSeekClient — non-streaming', () => {
       expect(body.thinking).toEqual({ type: 'disabled' });
       expect(body).not.toHaveProperty('reasoning_effort');
       // The wire id comes from `wireModelId` now, not a suffix strip.
-      expect(body.model).toBe('deepseek-v4-flash');
+      expect(body.model).toBe('deepseek-flash');
       // Sampling params are rejected BY THINKING MODE, not by the model. With
       // thinking off, V4 accepts temperature — stripping it here was the bug
       // `noSamplingParamsWhenThinking` exists to fix.
@@ -938,9 +938,8 @@ describe('DeepSeekClient — non-streaming', () => {
       client.setModel('deepseek-v4-flash-thinking');
 
       await client.chat([{ role: 'user', content: 'hi' }]);
-      // setModel preserves the full id; wire serializer strips the -thinking
-      // suffix before sending upstream.
-      expect(lastRequestBody().model).toBe('deepseek-v4-flash');
+      // setModel preserves the full id; the wire carries the entry's wireModelId.
+      expect(lastRequestBody().model).toBe('deepseek-flash');
     });
   });
 });

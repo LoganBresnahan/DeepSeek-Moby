@@ -59,7 +59,7 @@ describe('model registry', () => {
       expect(caps.supportsTemperature).toBe(true);
       expect(caps.noSamplingParamsWhenThinking).toBe(true);
       // Declared thinking vocabulary — levels carry their own params.
-      expect(caps.wireModelId).toBe('deepseek-v4-flash');
+      expect(caps.wireModelId).toBe('deepseek-flash');
       expect(caps.defaultThinkingLevel).toBe('high');
       expect(Object.keys(caps.thinkingLevels ?? {})).toEqual(['high', 'max']);
       expect(caps.thinkingLevels?.high).toEqual({ thinking: { type: 'enabled' }, reasoning_effort: 'high' });
@@ -128,7 +128,7 @@ describe('model registry', () => {
     it('uses the DeepSeek endpoint with no per-model key, so the global key applies', () => {
       expect(caps.apiEndpoint).toBe('https://api.deepseek.com');
       expect(caps.apiKey).toBeUndefined();
-      expect(caps.wireModelId).toBe('deepseek-v4-flash-vision-exp');
+      expect(caps.wireModelId).toBe('deepseek-flash');
     });
 
     it('declares the V4 off-knob (verified live 2026-08-24) but no levels — none are documented', () => {
