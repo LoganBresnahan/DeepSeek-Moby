@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <strong>No longer maintained.</strong> 0.9.2 (December 2026) carries security fixes and is expected to be the last release. Moby keeps working, but its dependencies won't receive further security updates, and issues and pull requests won't be reviewed.
+  <strong>Feature-frozen.</strong> Moby is no longer in active development, and no new features are planned. Security fixes still ship, best effort, when a vulnerability affects the extension itself. Feature requests and non-security bug reports won't be acted on.
 </p>
 
 ---

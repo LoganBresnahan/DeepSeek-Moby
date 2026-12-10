@@ -4,7 +4,7 @@
 
 ## [0.9.2] - 2026-12-10
 
-Security updates, plus one upstream model rename so the built-in DeepSeek models keep working. Expected to be the last release: Moby is no longer maintained.
+Security updates, plus one upstream model rename so the built-in DeepSeek models keep working. Moby is now feature-frozen: from here on, releases carry security fixes only.
 
 ### DeepSeek V4.1 Flash
 
@@ -18,9 +18,9 @@ Every update stays inside the dependency ranges 0.9.1 already declared.
 - **MCP SDK 1.30.0 → 1.32.2**, with its dependencies (cross-spawn, zod, fast-uri, hono, body-parser, qs, proxy-addr, ip-address). Most of these advisories are in the SDK's HTTP server code, which Moby doesn't ship: it only uses the SDK's stdio client. The client-side ones only involve MCP servers you configure yourself.
 - Build and test tooling (browserslist, js-yaml, brace-expansion, source-map-js, terser, happy-dom). None of it ships in the extension.
 
-### No longer maintained
+### Feature-frozen
 
-Moby keeps working with your DeepSeek key or any endpoint you've configured, but its dependencies won't receive further security updates, and issues and pull requests won't be reviewed.
+Moby is no longer in active development, and no new features are planned. It keeps working with your DeepSeek key or any endpoint you've configured, and security fixes will still ship, best effort, when a vulnerability affects the extension itself. Feature requests and non-security bug reports won't be acted on.
 
 ## [0.9.1] - 2026-08-24
 
